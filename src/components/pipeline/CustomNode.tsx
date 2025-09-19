@@ -1,11 +1,16 @@
 import { Handle, Position } from '@xyflow/react';
 import { Database, GitBranch, CheckCircle, Package } from 'lucide-react';
-import type { PipelineNode } from '../../types';
+import type { MissionStatus, PipelineNode } from '../../types';
 
 interface CustomNodeProps {
   data: PipelineNode & {
     isSelected: boolean;
     onSelect: () => void;
+    activeMissions?: Array<{
+      id: string;
+      status: MissionStatus;
+      name: string;
+    }>;
   };
 }
 
@@ -25,6 +30,7 @@ const NODE_COLORS = {
 
 export function CustomNode({ data }: CustomNodeProps) {
   const Icon = NODE_ICONS[data.type];
+  const activeMissions = data.activeMissions ?? [];
 
   return (
     <div
@@ -48,6 +54,25 @@ export function CustomNode({ data }: CustomNodeProps) {
           <div className="text-xs opacity-80">{data.type}</div>
         </div>
       </div>
+
+      {activeMissions.length ? (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {activeMissions.slice(0, 2).map((mission) => (
+            <span
+              key={mission.id}
+              className={`px-2 py-0.5 text-[10px] font-semibold rounded-full capitalize bg-white/90 text-gray-800`}
+              title={mission.name}
+            >
+              {mission.status}
+            </span>
+          ))}
+          {activeMissions.length > 2 ? (
+            <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-white/60 text-gray-700">
+              +{activeMissions.length - 2}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       <Handle
         type="source"
