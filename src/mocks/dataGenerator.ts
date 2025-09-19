@@ -30,8 +30,8 @@ const AGENTS: AgentName[] = ['janice', 'eliza', 'stuart', 'genesis'];
 const PRIORITIES: MissionPriority[] = ['high', 'medium', 'low'];
 const LOG_LEVELS: LogLevel[] = ['DEBUG', 'INFO', 'WARN', 'ERROR'];
 
-const DEFAULT_MISSION_COUNT = 30;
-const DEFAULT_DATASET_COUNT = 50;
+const DEFAULT_MISSION_COUNT = 15;
+const DEFAULT_DATASET_COUNT = 15;
 
 interface MissionBlueprint {
   key: string;
@@ -312,9 +312,9 @@ const MISSION_BLUEPRINTS: MissionBlueprint[] = [
 ];
 
 const BLUEPRINT_SCENARIOS: Record<string, MissionStatus[]> = {
-  customer_analytics_refresh: ['running', 'succeeded', 'succeeded'],
-  revenue_daily_rollup: ['succeeded', 'warning', 'failed'],
-  product_performance_rebuild: ['failed', 'succeeded'],
+  customer_analytics_refresh: ['running', 'succeeded', 'succeeded', 'warning', 'failed'],
+  revenue_daily_rollup: ['running', 'succeeded', 'warning', 'failed', 'succeeded'],
+  product_performance_rebuild: ['running', 'failed', 'warning', 'succeeded', 'succeeded'],
 };
 
 function addMinutes(date: Date, minutes: number): Date {

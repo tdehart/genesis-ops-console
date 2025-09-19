@@ -35,7 +35,7 @@ export class MockDataStore {
   private subscribers: Set<(event: DataEvent) => void> = new Set();
 
   private constructor() {
-    const domain = generateMockDomain();
+    const domain = generateMockDomain({ missionCount: 15, datasetCount: 15 });
 
     this.missions = domain.missions;
     this.datasets = domain.datasets;
