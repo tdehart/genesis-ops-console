@@ -11,8 +11,10 @@ import {
   Calendar,
   AlertCircle,
   RefreshCw,
+  Activity,
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { DatasetDetailPanel } from './DatasetDetailPanel';
 
 const HEALTH_COLORS = {
   healthy: 'text-success-600 bg-success-100 dark:bg-success-900/20',
@@ -44,6 +46,8 @@ export function DatasetTable() {
     health: true,
     owner: true,
     updatedAt: true,
+    lastRefreshed: true,
+    latestMissionId: true,
   });
 
   useEffect(() => {
@@ -122,7 +126,8 @@ export function DatasetTable() {
   };
 
   return (
-    <div className='h-full flex flex-col'>
+    <div className='h-full flex'>
+      <div className='flex-1 flex flex-col'>
       {/* Header */}
       <div className='p-6 border-b border-gray-200 dark:border-gray-700'>
         <div className='flex items-center justify-between mb-4'>
@@ -293,9 +298,28 @@ export function DatasetTable() {
                       Health
                     </th>
                   )}
+                  {visibleColumns.lastRefreshed && (
+                    <th
+                      className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700'
+                      onClick={() => handleSort('lastRefreshed' as keyof Dataset)}
+                    >
+                      <div className='flex items-center gap-1'>
+                        <Activity className='h-3 w-3' />
+                        Freshness
+                      </div>
+                    </th>
+                  )}
                   {visibleColumns.owner && (
                     <th className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider'>
                       Owner
+                    </th>
+                  )}
+                  {visibleColumns.latestMissionId && (
+                    <th
+                      className='px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700'
+                      onClick={() => handleSort('latestMissionId' as keyof Dataset)}
+                    >
+                      Latest Mission
                     </th>
                   )}
                   {visibleColumns.updatedAt && (
@@ -363,9 +387,21 @@ export function DatasetTable() {
                         </span>
                       </td>
                     )}
+                    {visibleColumns.lastRefreshed && (
+                      <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400'>
+                        {dataset.lastRefreshed
+                          ? formatDistanceToNow(new Date(dataset.lastRefreshed), { addSuffix: true })
+                          : '—'}
+                      </td>
+                    )}
                     {visibleColumns.owner && (
                       <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100'>
                         {dataset.owner}
+                      </td>
+                    )}
+                    {visibleColumns.latestMissionId && (
+                      <td className='px-6 py-4 whitespace-nowrap text-sm text-primary-600 dark:text-primary-300'>
+                        {dataset.latestMissionId || dataset.producedByMissionId || '—'}
                       </td>
                     )}
                     {visibleColumns.updatedAt && (
@@ -407,6 +443,11 @@ export function DatasetTable() {
           </div>
         )}
       </div>
+      </div>
+
+      <aside className='w-[360px] border-l border-gray-200 dark:border-gray-800'>
+        <DatasetDetailPanel />
+      </aside>
     </div>
   );
 }
