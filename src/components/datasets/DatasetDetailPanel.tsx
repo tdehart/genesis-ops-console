@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import {
   Activity,
@@ -27,6 +28,7 @@ export function DatasetDetailPanel() {
   const {
     selectedDataset,
     datasets,
+    selectDatasetById,
   } = useDatasetStore();
 
   const {
@@ -39,14 +41,16 @@ export function DatasetDetailPanel() {
   const {
     missions,
     fetchMissions,
-    selectMission,
+    selectMissionById,
   } = useMissionStore();
 
   const {
     pipeline,
     fetchPipeline,
-    selectNode: selectPipelineNode,
+    selectNodeById,
   } = usePipelineStore();
+
+  const navigate = useNavigate();
 
   const datasetMap = useMemo(() => new Map(datasets.map((dataset) => [dataset.id, dataset] as const)), [datasets]);
   const selectedDatasetId = selectedDataset?.id;
@@ -87,18 +91,15 @@ export function DatasetDetailPanel() {
     }
 
     if (pipelineNode) {
-      selectPipelineNode(pipelineNode);
+      selectNodeById(pipelineNode.id);
+      navigate('/pipeline');
       return;
     }
 
     fetchPipeline()
       .then(() => {
-        const refreshedNode = usePipelineStore
-          .getState()
-          .pipeline?.nodes.find((node) => node.id === selectedDataset.latestPipelineNodeId);
-        if (refreshedNode) {
-          usePipelineStore.getState().selectNode(refreshedNode);
-        }
+        selectNodeById(selectedDataset.latestPipelineNodeId!);
+        navigate('/pipeline');
       })
       .catch(() => undefined);
   };
@@ -184,7 +185,10 @@ export function DatasetDetailPanel() {
             {producerMission ? (
               <button
                 type="button"
-                onClick={() => selectMission(producerMission)}
+                onClick={() => {
+                  selectMissionById(producerMission.id);
+                  navigate('/missions');
+                }}
                 className="flex items-center justify-between px-3 py-2 rounded-md border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 hover:border-primary-400 hover:text-primary-600"
               >
                 <span className="flex items-center gap-2">
@@ -230,7 +234,8 @@ export function DatasetDetailPanel() {
                 type="button"
                 onClick={() => {
                   if (producerMission) {
-                    selectMission(producerMission);
+                    selectMissionById(producerMission.id);
+                    navigate('/missions');
                   }
                 }}
                 className={`flex items-center gap-1 text-xs font-medium ${producerMission ? 'text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300' : 'text-gray-400 cursor-not-allowed'}`}
@@ -326,25 +331,27 @@ export function DatasetDetailPanel() {
                           ? `via mission ${downstream.consumingMissionId}`
                           : 'No mission linked'}
                       </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (dataset) {
-                              useDatasetStore.getState().selectDataset(dataset);
-                            }
-                          }}
-                          className="text-primary-600 hover:text-primary-700"
-                        >
-                          Inspect dataset
-                        </button>
-                        {consumingMission ? (
-                          <button
-                            type="button"
-                            onClick={() => selectMission(consumingMission)}
-                            className="text-primary-600 hover:text-primary-700"
-                          >
-                            View mission
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectDatasetById(downstream.datasetId);
+                        navigate('/datasets');
+                      }}
+                      className="text-primary-600 hover:text-primary-700"
+                    >
+                      Inspect dataset
+                    </button>
+                    {consumingMission ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          selectMissionById(consumingMission.id);
+                          navigate('/missions');
+                        }}
+                        className="text-primary-600 hover:text-primary-700"
+                      >
+                        View mission
                           </button>
                         ) : null}
                       </div>

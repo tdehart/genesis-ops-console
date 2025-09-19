@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Activity, Share2, ListTree } from 'lucide-react';
 import { useMissionStore } from '../../stores/missionStore';
 import { useLineageStore } from '../../stores/lineageStore';
@@ -18,6 +19,7 @@ export type MissionDetailTab = typeof TABS[number]['id'];
 export function MissionDetailPanel() {
   const { selectedMission } = useMissionStore();
   const { fetchMissionLineage } = useLineageStore();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<MissionDetailTab>('overview');
 
   useEffect(() => {
@@ -123,10 +125,10 @@ export function MissionDetailPanel() {
       {/* Content */}
       <div className="flex-1 overflow-hidden">
         {activeTab === 'overview' && (
-          <MissionOverview missionId={selectedMission.id} />
+          <MissionOverview missionId={selectedMission.id} navigate={navigate} />
         )}
         {activeTab === 'lineage' && (
-          <MissionLineageTab mission={selectedMission} />
+          <MissionLineageTab mission={selectedMission} navigate={navigate} />
         )}
         {activeTab === 'logs' && <LogPanel />}
       </div>
@@ -136,18 +138,19 @@ export function MissionDetailPanel() {
 
 interface MissionOverviewProps {
   missionId: string;
+  navigate: ReturnType<typeof useNavigate>;
 }
 
-function MissionOverview({ missionId }: MissionOverviewProps) {
+function MissionOverview({ missionId, navigate }: MissionOverviewProps) {
   const { missionLineageById, missionLineageLoading, missionLineageError, fetchMissionLineage } = useLineageStore();
   const {
     datasets,
-    selectDataset,
+    selectDatasetById,
     fetchDatasets,
   } = useDatasetStore();
   const {
     pipeline,
-    selectNode: selectPipelineNode,
+    selectNodeById,
     fetchPipeline,
   } = usePipelineStore();
 
@@ -168,12 +171,6 @@ function MissionOverview({ missionId }: MissionOverviewProps) {
   }, [pipeline, fetchPipeline]);
 
   const lineage = missionLineageById[missionId];
-  const datasetMap = useMemo(() => new Map(datasets.map((dataset) => [dataset.id, dataset] as const)), [datasets]);
-  const pipelineNodeMap = useMemo(
-    () => new Map(pipeline?.nodes.map((node) => [node.id, node] as const) ?? []),
-    [pipeline],
-  );
-
   if (missionLineageLoading && !lineage) {
     return (
       <div className="h-full flex items-center justify-center">
@@ -248,10 +245,8 @@ function MissionOverview({ missionId }: MissionOverviewProps) {
                 <button
                   type="button"
                   onClick={() => {
-                    const dataset = datasetMap.get(input.datasetId);
-                    if (dataset) {
-                      selectDataset(dataset);
-                    }
+                    selectDatasetById(input.datasetId);
+                    navigate('/datasets');
                   }}
                   className="text-primary-600 hover:text-primary-700"
                 >
@@ -261,10 +256,8 @@ function MissionOverview({ missionId }: MissionOverviewProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      const node = pipelineNodeMap.get(input.pipelineNodeId!);
-                      if (node) {
-                        selectPipelineNode(node);
-                      }
+                      selectNodeById(input.pipelineNodeId!);
+                      navigate('/pipeline');
                     }}
                     className="text-primary-600 hover:text-primary-700"
                   >
@@ -302,10 +295,8 @@ function MissionOverview({ missionId }: MissionOverviewProps) {
                 <button
                   type="button"
                   onClick={() => {
-                    const dataset = datasetMap.get(output.datasetId);
-                    if (dataset) {
-                      selectDataset(dataset);
-                    }
+                    selectDatasetById(output.datasetId);
+                    navigate('/datasets');
                   }}
                   className="text-primary-600 hover:text-primary-700"
                 >
@@ -315,10 +306,8 @@ function MissionOverview({ missionId }: MissionOverviewProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      const node = pipelineNodeMap.get(output.pipelineNodeId!);
-                      if (node) {
-                        selectPipelineNode(node);
-                      }
+                      selectNodeById(output.pipelineNodeId!);
+                      navigate('/pipeline');
                     }}
                     className="text-primary-600 hover:text-primary-700"
                   >

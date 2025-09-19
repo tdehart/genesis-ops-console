@@ -12,6 +12,7 @@ import type { Mission, DatasetHealth, MissionStatus } from '../../types';
 import { useLineageStore } from '../../stores/lineageStore';
 import { usePipelineStore } from '../../stores/pipelineStore';
 import { useDatasetStore } from '../../stores/datasetStore';
+import type { NavigateFunction } from 'react-router-dom';
 
 const DATASET_COLORS: Record<DatasetHealth, string> = {
   healthy: '#10B981',
@@ -46,9 +47,10 @@ const ROW_HEIGHT = 160;
 
 interface MissionLineageTabProps {
   mission: Mission;
+  navigate: NavigateFunction;
 }
 
-export function MissionLineageTab({ mission }: MissionLineageTabProps) {
+export function MissionLineageTab({ mission, navigate }: MissionLineageTabProps) {
   const {
     missionLineageById,
     missionLineageLoading,
@@ -60,13 +62,14 @@ export function MissionLineageTab({ mission }: MissionLineageTabProps) {
     isLoading: pipelineLoading,
     error: pipelineError,
     fetchPipeline,
-    selectNode: selectPipelineNode,
+    selectNodeById,
   } = usePipelineStore();
   const {
     datasets,
     isLoading: datasetsLoading,
     error: datasetsError,
     fetchDatasets,
+    selectDatasetById,
   } = useDatasetStore();
 
   useEffect(() => {
@@ -98,11 +101,14 @@ export function MissionLineageTab({ mission }: MissionLineageTabProps) {
     return map;
   }, [datasets]);
 
-  const handleSelectPipelineNode = (nodeId: string) => {
-    const node = pipelineNodeMap.get(nodeId);
-    if (node) {
-      selectPipelineNode(node);
-    }
+  const focusDataset = (datasetId: string) => {
+    selectDatasetById(datasetId);
+    navigate('/datasets');
+  };
+
+  const focusNode = (nodeId: string) => {
+    selectNodeById(nodeId);
+    navigate('/pipeline');
   };
 
   const { nodes, edges } = useMemo(() => {
@@ -337,7 +343,7 @@ export function MissionLineageTab({ mission }: MissionLineageTabProps) {
               ) : null}
               <button
                 type="button"
-                onClick={() => handleSelectPipelineNode(timing.nodeId)}
+                onClick={() => focusNode(timing.nodeId)}
                 className="mt-2 text-[11px] font-medium text-primary-600 hover:text-primary-700"
               >
                 Highlight node
@@ -364,6 +370,15 @@ export function MissionLineageTab({ mission }: MissionLineageTabProps) {
                         {impact.reason}
                       </div>
                     )}
+                    <div className="mt-2 flex items-center gap-2 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => focusDataset(impact.datasetId)}
+                        className="text-primary-600 hover:text-primary-700"
+                      >
+                        Inspect dataset
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

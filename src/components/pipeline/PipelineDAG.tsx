@@ -1,4 +1,5 @@
 import { useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ReactFlow,
   Controls,
@@ -36,7 +37,7 @@ export function PipelineDAG() {
   const {
     missions,
     fetchMissions,
-    selectMission,
+    selectMissionById,
   } = useMissionStore();
   const {
     lineageGraph,
@@ -46,6 +47,7 @@ export function PipelineDAG() {
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchPipeline();
@@ -294,7 +296,10 @@ export function PipelineDAG() {
                     <button
                       key={mission.id}
                       type="button"
-                      onClick={() => selectMission(mission)}
+                      onClick={() => {
+                        selectMissionById(mission.id);
+                        navigate('/missions');
+                      }}
                       className="w-full text-left px-3 py-2 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs text-gray-600 dark:text-gray-300 hover:border-primary-400 hover:text-primary-600 transition-colors"
                     >
                       <div className="flex items-center justify-between">
@@ -397,7 +402,10 @@ export function PipelineDAG() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => selectMission(mission)}
+                  onClick={() => {
+                    selectMissionById(mission.id);
+                    navigate('/missions');
+                  }}
                   className="w-full text-center text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
                 >
                   Inspect mission
