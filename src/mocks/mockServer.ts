@@ -31,6 +31,43 @@ const RUNNING_SUBSTATUSES = [
   'Publishing curated outputs',
 ];
 
+const MISSION_INTENT_CONTEXTS: Array<{
+  keywords: string[];
+  label: string;
+  nodeIds: string[];
+  inputDatasetIds: string[];
+  outputDatasetIds: string[];
+  scopeType?: MissionPipelineScope['scopeType'];
+}> = [
+  {
+    keywords: ['customer', 'analytics', 'retention'],
+    label: 'Customer Analytics Path',
+    nodeIds: [
+      'stg_customers',
+      'stg_orders',
+      'int_customer_orders',
+      'mart_customer_analytics',
+      'dash_customer_health',
+    ],
+    inputDatasetIds: ['raw.customers', 'raw.orders'],
+    outputDatasetIds: ['marts.customer_analytics', 'dashboards.customer_health'],
+  },
+  {
+    keywords: ['order', 'quality', 'validation'],
+    label: 'Orders Quality Guard',
+    nodeIds: ['stg_orders', 'qa_orders', 'int_customer_orders'],
+    inputDatasetIds: ['raw.orders'],
+    outputDatasetIds: ['warehouse.customer_orders'],
+  },
+  {
+    keywords: ['dashboard', 'sync', 'executive'],
+    label: 'Dashboard Sync Cycle',
+    nodeIds: ['int_customer_orders', 'mart_customer_analytics', 'dash_customer_health'],
+    inputDatasetIds: ['warehouse.customer_orders'],
+    outputDatasetIds: ['dashboards.customer_health'],
+  },
+];
+
 export class MockDataStore {
   private static instance: MockDataStore;
 
@@ -368,10 +405,24 @@ export class MockDataStore {
 
     const createdAt = new Date().toISOString();
     const missionId = generateMissionId();
-    const normalizedScope = this.normalizePipelineScope(requestedScope);
+    const inferredContext = this.inferMissionContext(
+      missionFields.goal,
+      missionFields.description
+    );
 
-    const uniqueInputIds = Array.from(new Set(inputDatasetIds));
-    const uniqueOutputIds = Array.from(new Set(outputDatasetIds));
+    const normalizedScope = this.normalizePipelineScope(
+      requestedScope ?? inferredContext?.pipelineScope
+    );
+
+    const fallbackInputIds = inferredContext?.inputDatasetIds ?? [];
+    const fallbackOutputIds = inferredContext?.outputDatasetIds ?? [];
+
+    const uniqueInputIds = Array.from(
+      new Set(inputDatasetIds.length ? inputDatasetIds : fallbackInputIds)
+    );
+    const uniqueOutputIds = Array.from(
+      new Set(outputDatasetIds.length ? outputDatasetIds : fallbackOutputIds)
+    );
 
     const inputRefs = uniqueInputIds
       .map((datasetId) =>
@@ -719,6 +770,36 @@ export class MockDataStore {
     }
 
     this.lineageGraph.edges.push(edge);
+  }
+
+  private inferMissionContext(goal: string, description?: string) {
+    const haystack = `${goal} ${description ?? ''}`.toLowerCase();
+    const context =
+      MISSION_INTENT_CONTEXTS.find((entry) =>
+        entry.keywords.some((keyword) => haystack.includes(keyword))
+      ) ?? MISSION_INTENT_CONTEXTS[0];
+
+    if (!context) {
+      return undefined;
+    }
+
+    const nodeIds = context.nodeIds;
+    return {
+      pipelineScope: {
+        scopeType: context.scopeType ?? 'path',
+        nodeIds,
+        entryNodeId: nodeIds[0],
+        terminalNodeIds:
+          nodeIds.length > 1 ? [nodeIds[nodeIds.length - 1]] : undefined,
+        label: context.label,
+      },
+      inputDatasetIds: context.inputDatasetIds,
+      outputDatasetIds: context.outputDatasetIds,
+    } satisfies {
+      pipelineScope: MissionPipelineScope;
+      inputDatasetIds: string[];
+      outputDatasetIds: string[];
+    };
   }
 
   async getMissions(filters?: {
