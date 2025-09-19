@@ -21,38 +21,72 @@ const NODE_ICONS = {
   output: Package,
 };
 
-const NODE_COLORS = {
-  fresh: 'bg-success-500 border-success-600',
-  stale: 'bg-warning-500 border-warning-600',
-  failed: 'bg-error-500 border-error-600',
-  disabled: 'bg-gray-500 border-gray-600',
+const TYPE_GRADIENTS: Record<PipelineNode['type'], string> = {
+  source: 'linear-gradient(135deg, #34d399, #15803d)',
+  transform: 'linear-gradient(135deg, #38bdf8, #0ea5e9)',
+  test: 'linear-gradient(135deg, #fbbf24, #f97316)',
+  output: 'linear-gradient(135deg, #a855f7, #7c3aed)',
+};
+
+const STATUS_ACCENTS: Record<PipelineNode['status'], string> = {
+  fresh: '#34d399',
+  stale: '#f59e0b',
+  failed: '#f87171',
+  disabled: '#94a3b8',
+};
+
+const STATUS_BADGE_BG: Record<PipelineNode['status'], string> = {
+  fresh: 'bg-emerald-100 text-emerald-700',
+  stale: 'bg-amber-100 text-amber-700',
+  failed: 'bg-rose-100 text-rose-700',
+  disabled: 'bg-slate-200 text-slate-600',
 };
 
 export function CustomNode({ data }: CustomNodeProps) {
   const Icon = NODE_ICONS[data.type];
   const activeMissions = data.activeMissions ?? [];
+  const accent = STATUS_ACCENTS[data.status] ?? '#94a3b8';
+  const background = TYPE_GRADIENTS[data.type];
+  const boxShadow = data.isSelected
+    ? `0 12px 30px rgba(14, 116, 144, 0.35), 0 0 0 4px rgba(56, 189, 248, 0.45)`
+    : `0 12px 24px rgba(15, 23, 42, 0.18)`;
 
   return (
     <div
-      className={`px-4 py-2 shadow-md rounded-md border-2 cursor-pointer transition-all duration-200 hover:shadow-lg ${
-        NODE_COLORS[data.status]
-      } ${
-        data.isSelected ? 'ring-2 ring-primary-400 ring-offset-2' : ''
-      }`}
+      className="relative px-4 py-3 rounded-xl border cursor-pointer transition-all duration-200 text-white"
+      style={{
+        background,
+        borderColor: accent,
+        boxShadow,
+      }}
       onClick={data.onSelect}
     >
+      {data.isSelected ? (
+        <span className="absolute inset-0 rounded-xl border-2 border-white/50 pointer-events-none" />
+      ) : null}
       <Handle
         type="target"
         position={Position.Top}
-        style={{ background: 'rgba(255, 255, 255, 0.8)' }}
+        style={{ background: 'rgba(255, 255, 255, 0.85)', width: 10, height: 10 }}
       />
 
-      <div className="flex items-center gap-2 text-white">
-        <Icon className="h-4 w-4" />
-        <div>
-          <div className="text-sm font-medium">{data.name}</div>
-          <div className="text-xs opacity-80">{data.type}</div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20 backdrop-blur-sm">
+            <Icon className="h-4 w-4" />
+          </span>
+          <div>
+            <div className="text-sm font-semibold leading-snug drop-shadow-sm">
+              {data.name}
+            </div>
+            <div className="text-xs uppercase tracking-wide text-white/80">
+              {data.type}
+            </div>
+          </div>
         </div>
+        <span className={`px-2 py-0.5 text-[11px] font-semibold rounded-full shadow-sm ${STATUS_BADGE_BG[data.status]}`}>
+          {data.status}
+        </span>
       </div>
 
       {activeMissions.length ? (
@@ -77,7 +111,7 @@ export function CustomNode({ data }: CustomNodeProps) {
       <Handle
         type="source"
         position={Position.Bottom}
-        style={{ background: 'rgba(255, 255, 255, 0.8)' }}
+        style={{ background: 'rgba(255, 255, 255, 0.85)', width: 10, height: 10 }}
       />
     </div>
   );

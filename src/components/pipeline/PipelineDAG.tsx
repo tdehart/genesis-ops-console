@@ -8,6 +8,7 @@ import {
   useEdgesState,
   addEdge,
   MiniMap,
+  MarkerType,
   type Node,
   type Edge,
   type OnConnect,
@@ -30,6 +31,13 @@ const STATUS_COLORS = {
   stale: '#F59E0B', // warning-500
   failed: '#EF4444', // error-500
   disabled: '#6B7280', // gray-500
+};
+
+const EDGE_COLORS: typeof STATUS_COLORS = {
+  fresh: '#34d399',
+  stale: '#f59e0b',
+  failed: '#f87171',
+  disabled: '#94a3b8',
 };
 
 export function PipelineDAG() {
@@ -123,20 +131,29 @@ export function PipelineDAG() {
       } satisfies Node;
     });
 
-    const flowEdges: Edge[] = pipeline.edges.map((edge) => ({
-      id: edge.id,
-      source: edge.source,
-      target: edge.target,
-      animated: edge.animated || false,
-      style: {
-        stroke: '#6B7280',
-        strokeWidth: 2,
-      },
-      markerEnd: {
-        type: 'arrowclosed',
-        color: '#6B7280',
-      },
-    }));
+    const flowEdges: Edge[] = pipeline.edges.map((edge) => {
+      const targetNode = pipeline.nodes.find((node) => node.id === edge.target);
+      const hue = targetNode ? EDGE_COLORS[targetNode.status] : '#9ca3af';
+
+      return {
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        type: 'smoothstep',
+        animated: edge.animated || false,
+        style: {
+          stroke: hue,
+          strokeWidth: 2.4,
+          opacity: 0.9,
+        },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: hue,
+          width: 18,
+          height: 18,
+        },
+      } satisfies Edge;
+    });
 
     setNodes(flowNodes);
     setEdges(flowEdges);
@@ -186,7 +203,7 @@ export function PipelineDAG() {
   }
 
   return (
-    <div className="h-full flex bg-gray-50 dark:bg-gray-900">
+    <div className="h-full flex bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
       <div className="flex-1 relative">
         <ReactFlow
           nodes={nodes}
@@ -196,19 +213,28 @@ export function PipelineDAG() {
           onConnect={onConnect}
           nodeTypes={nodeTypes}
           fitView
+          fitViewOptions={{ padding: 0.25 }}
+          panOnScroll
+          panOnDrag
+          zoomOnScroll
+          className="rounded-2xl"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 20% 20%, rgba(148, 163, 184, 0.08) 0, rgba(148, 163, 184, 0.08) 12px, transparent 12px)',
+            backgroundSize: '36px 36px',
+          }}
           attributionPosition="bottom-left"
         >
-          <Background />
-          <Controls />
+          <Background gap={32} color="#e2e8f0" variant="dots" />
+          <Controls position="bottom-right" showFitView showInteractive />
           <MiniMap
             style={{
               height: 120,
-              background: '#f3f4f6',
+              background: '#f8fafc',
               border: '1px solid #d1d5db',
             }}
             nodeStrokeColor={(n) => STATUS_COLORS[n.data?.status as keyof typeof STATUS_COLORS] || STATUS_COLORS.disabled}
             nodeColor={(n) => STATUS_COLORS[n.data?.status as keyof typeof STATUS_COLORS] || STATUS_COLORS.disabled}
-            nodeBorderRadius={2}
+            nodeBorderRadius={4}
           />
         </ReactFlow>
 
