@@ -26,22 +26,26 @@ A production-quality React application showcasing Genesis Computing's ops consol
 ## 🛠️ Tech Stack
 
 ### Frontend Framework
+
 - **React 18** - Latest React with concurrent features
 - **TypeScript** - Type-safe development
 - **Vite** - Lightning-fast build tool
 
 ### UI & Styling
+
 - **Tailwind CSS** - Utility-first CSS framework
 - **Lucide React** - Modern icon system
 - **Framer Motion** - Smooth animations
 - **React Flow** - Interactive pipeline visualization
 
 ### State & Data
+
 - **Zustand** - Lightweight state management
 - **React Query** - Server state management
 - **MSW (Mock Service Worker)** - API mocking for development
 
 ### Development Tools
+
 - **ESLint** - Code linting
 - **Prettier** - Code formatting
 - **Vitest** - Unit testing framework
@@ -57,17 +61,20 @@ A production-quality React application showcasing Genesis Computing's ops consol
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd genesis-ops-console
    ```
 
 2. **Install dependencies**
+
    ```bash
    npm install
    ```
 
 3. **Start development server**
+
    ```bash
    npm run dev
    ```
@@ -77,15 +84,15 @@ A production-quality React application showcasing Genesis Computing's ops consol
 
 ## 📜 Available Scripts
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server |
-| `npm run build` | Build for production |
-| `npm run preview` | Preview production build |
-| `npm run lint` | Run ESLint |
-| `npm run test` | Run tests in watch mode |
-| `npm run test:run` | Run tests once |
-| `npm run test:coverage` | Run tests with coverage |
+| Command                 | Description              |
+| ----------------------- | ------------------------ |
+| `npm run dev`           | Start development server |
+| `npm run build`         | Build for production     |
+| `npm run preview`       | Preview production build |
+| `npm run lint`          | Run ESLint               |
+| `npm run test`          | Run tests in watch mode  |
+| `npm run test:run`      | Run tests once           |
+| `npm run test:coverage` | Run tests with coverage  |
 
 ## 🏗️ Project Structure
 
@@ -107,21 +114,25 @@ src/
 ## 🎮 Usage Guide
 
 ### Mission Management
+
 - **Create Missions**: Click "New Mission" to create data processing missions
 - **Monitor Progress**: Track real-time mission status and progress bars
 - **View Details**: Click on missions to see detailed information and logs
 
 ### Data Catalog
+
 - **Browse Datasets**: Explore your data catalog with search and filtering
 - **Health Monitoring**: Monitor data quality with health indicators
 - **Export Data**: Export dataset information to CSV
 
 ### Pipeline Visualization
+
 - **Interactive DAG**: Explore data pipeline dependencies
 - **Node Details**: Click nodes to see detailed information
 - **Status Indicators**: Visual status indicators for each pipeline component
 
 ### Chat Interface
+
 - **Natural Language**: Chat naturally with the Genesis AI agent
 - **Slash Commands**: Use `/status`, `/missions`, `/help` for quick actions
 - **Markdown Support**: Rich text formatting in responses
@@ -146,6 +157,7 @@ VITE_MOCK_DATA=true
 ### Customization
 
 #### Theme Configuration
+
 Modify `tailwind.config.js` to customize the design system:
 
 ```js
@@ -155,14 +167,15 @@ module.exports = {
       colors: {
         primary: {
           // Custom primary colors
-        }
-      }
-    }
-  }
-}
+        },
+      },
+    },
+  },
+};
 ```
 
 #### Mock Data
+
 Customize mock data generation in `src/mocks/dataGenerator.ts`
 
 ## 🧪 Testing
@@ -199,7 +212,7 @@ import { StatusBadge } from '../StatusBadge';
 
 describe('StatusBadge', () => {
   it('renders correctly', () => {
-    render(<StatusBadge status="running" />);
+    render(<StatusBadge status='running' />);
     expect(screen.getByText('Running')).toBeInTheDocument();
   });
 });
@@ -277,6 +290,7 @@ The build artifacts will be stored in the `dist/` directory.
 ### Performance Optimization
 
 The build includes:
+
 - Code splitting
 - Asset optimization
 - Bundle analysis
@@ -319,4 +333,16 @@ This project is built as a demonstration application for Genesis Computing. Plea
 
 **Built with ❤️ for Genesis Computing**
 
-*Showcasing the future of autonomous AI agents for enterprise data operations*
+_Showcasing the future of autonomous AI agents for enterprise data operations_
+
+### Chat Demo
+
+Here’s a quick run-through you can use during the demo. The responses are deterministic for the slash commands, and the free-form prompts cycle through the remaining markdown variants (if you repeat a prompt you’ll quickly see the others):
+
+/help – shows a bulleted “Available Commands” section.
+/status – renders the “System Status” header with a bolded bullet summary.
+/missions – lists recent missions as markdown bullets (mission name, status, agent).
+Give me a quick mission insight – triggers the Quick Insight variant (markdown headline + italicized query + bullets).
+Tell me about dataset freshness – hits the Dataset Pulse variant with bullet points.
+Can you share a diagnostic query? – returns the Diagnostics variant containing a fenced SQL code block.
+If you want to cycle through the non-slash variants again, rephrase or resend steps 4–6; the helper randomly rotates those three markdown snippets, so one or two repeats will surface any that didn’t appear on the first pass.
