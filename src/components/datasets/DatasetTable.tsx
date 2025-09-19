@@ -38,7 +38,7 @@ export function DatasetTable() {
 
   const [sortField, setSortField] = useState<keyof Dataset>('updatedAt');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  const [visibleColumns, setVisibleColumns] = useState({
+  const [visibleColumns] = useState({
     name: true,
     tableType: true,
     rowCount: true,
@@ -126,107 +126,107 @@ export function DatasetTable() {
   };
 
   return (
-    <div className='h-full flex'>
-      <div className='flex-1 flex flex-col'>
-      {/* Header */}
-      <div className='p-6 border-b border-gray-200 dark:border-gray-700'>
-        <div className='flex items-center justify-between mb-4'>
-          <div>
-            <h1 className='text-2xl font-bold text-gray-900 dark:text-gray-100'>
-              Data Catalog
-            </h1>
-            <p className='text-gray-600 dark:text-gray-400'>
-              Browse and manage your datasets
-            </p>
-          </div>
-          <div className='flex items-center gap-3'>
-            <button
-              onClick={exportToCSV}
-              className='btn-secondary flex items-center gap-2'
-            >
-              <Download className='h-4 w-4' />
-              Export CSV
-            </button>
-          </div>
-        </div>
-
-        {/* Search and Filters */}
-        <div className='flex items-center gap-4 mb-4'>
-          <div className='flex-1 relative'>
-            <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400' />
-            <input
-              type='text'
-              placeholder='Search datasets...'
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100'
-            />
-          </div>
-
-          <div className='flex items-center gap-2'>
-            <Filter className='h-4 w-4 text-gray-500' />
-            {(['healthy', 'stale', 'failed'] as const).map((health) => (
+    <div className='h-full flex flex-col lg:flex-row'>
+      <div className='flex-1 min-w-0 flex flex-col'>
+        {/* Header */}
+        <div className='px-4 py-4 sm:p-6 border-b border-gray-200 dark:border-gray-700'>
+          <div className='flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
+            <div>
+              <h1 className='text-2xl font-bold text-gray-900 dark:text-gray-100'>
+                Data Catalog
+              </h1>
+              <p className='text-gray-600 dark:text-gray-400'>
+                Browse and manage your datasets
+              </p>
+            </div>
+            <div className='flex items-center gap-3'>
               <button
-                key={health}
-                onClick={() => {
-                  const newFilter = healthFilter.includes(health)
-                    ? healthFilter.filter((h) => h !== health)
-                    : [...healthFilter, health];
-                  setHealthFilter(newFilter);
-                }}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-                  healthFilter.includes(health)
-                    ? HEALTH_COLORS[health]
-                    : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700'
-                }`}
+                onClick={exportToCSV}
+                className='btn-secondary flex items-center gap-2'
               >
-                {health}
+                <Download className='h-4 w-4' />
+                Export CSV
               </button>
-            ))}
+            </div>
+          </div>
+
+          {/* Search and Filters */}
+          <div className='mt-4 flex flex-col gap-3 lg:flex-row lg:items-center'>
+            <div className='flex-1 relative'>
+              <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400' />
+              <input
+                type='text'
+                placeholder='Search datasets...'
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className='w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100'
+              />
+            </div>
+
+            <div className='flex items-center gap-2'>
+              <Filter className='h-4 w-4 text-gray-500' />
+              {(['healthy', 'stale', 'failed'] as const).map((health) => (
+                <button
+                  key={health}
+                  onClick={() => {
+                    const newFilter = healthFilter.includes(health)
+                      ? healthFilter.filter((h) => h !== health)
+                      : [...healthFilter, health];
+                    setHealthFilter(newFilter);
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                    healthFilter.includes(health)
+                      ? HEALTH_COLORS[health]
+                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  {health}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Stats */}
+          <div className='mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
+            <div className='bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3'>
+              <div className='text-sm text-gray-600 dark:text-gray-400'>
+                Total Tables
+              </div>
+              <div className='text-2xl font-bold text-gray-900 dark:text-gray-100'>
+                {datasets.length}
+              </div>
+            </div>
+            <div className='bg-success-50 dark:bg-success-900/20 rounded-lg p-3'>
+              <div className='text-sm text-success-600 dark:text-success-400'>
+                Healthy
+              </div>
+              <div className='text-2xl font-bold text-success-700 dark:text-success-300'>
+                {datasets.filter((d) => d.health === 'healthy').length}
+              </div>
+            </div>
+            <div className='bg-warning-50 dark:bg-warning-900/20 rounded-lg p-3'>
+              <div className='text-sm text-warning-600 dark:text-warning-400'>
+                Stale
+              </div>
+              <div className='text-2xl font-bold text-warning-700 dark:text-warning-300'>
+                {datasets.filter((d) => d.health === 'stale').length}
+              </div>
+            </div>
+            <div className='bg-error-50 dark:bg-error-900/20 rounded-lg p-3'>
+              <div className='text-sm text-error-600 dark:text-error-400'>
+                Failed
+              </div>
+              <div className='text-2xl font-bold text-error-700 dark:text-error-300'>
+                {datasets.filter((d) => d.health === 'failed').length}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Stats */}
-        <div className='grid grid-cols-4 gap-4'>
-          <div className='bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3'>
-            <div className='text-sm text-gray-600 dark:text-gray-400'>
-              Total Tables
-            </div>
-            <div className='text-2xl font-bold text-gray-900 dark:text-gray-100'>
-              {datasets.length}
-            </div>
-          </div>
-          <div className='bg-success-50 dark:bg-success-900/20 rounded-lg p-3'>
-            <div className='text-sm text-success-600 dark:text-success-400'>
-              Healthy
-            </div>
-            <div className='text-2xl font-bold text-success-700 dark:text-success-300'>
-              {datasets.filter((d) => d.health === 'healthy').length}
-            </div>
-          </div>
-          <div className='bg-warning-50 dark:bg-warning-900/20 rounded-lg p-3'>
-            <div className='text-sm text-warning-600 dark:text-warning-400'>
-              Stale
-            </div>
-            <div className='text-2xl font-bold text-warning-700 dark:text-warning-300'>
-              {datasets.filter((d) => d.health === 'stale').length}
-            </div>
-          </div>
-          <div className='bg-error-50 dark:bg-error-900/20 rounded-lg p-3'>
-            <div className='text-sm text-error-600 dark:text-error-400'>
-              Failed
-            </div>
-            <div className='text-2xl font-bold text-error-700 dark:text-error-300'>
-              {datasets.filter((d) => d.health === 'failed').length}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className='flex-1 overflow-auto'>
+        {/* Table */}
+        <div className='flex-1 min-h-0'>
         {error && (
-          <div className='m-6 bg-error-50 dark:bg-error-900/20 border border-error-200 dark:border-error-800 rounded-lg p-4'>
+          <div className='m-4 sm:m-6 bg-error-50 dark:bg-error-900/20 border border-error-200 dark:border-error-800 rounded-lg p-4'>
             <div className='flex items-center gap-3'>
               <AlertCircle className='h-5 w-5 text-error-600 dark:text-error-400 flex-shrink-0' />
               <div className='flex-1'>
@@ -250,12 +250,13 @@ export function DatasetTable() {
 
         {isLoading ? (
           <div className='flex items-center justify-center h-64'>
-            <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500'></div>
+            <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500' />
           </div>
         ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full'>
-              <thead className='bg-gray-50 dark:bg-gray-800/50 sticky top-0'>
+          <div className='h-full overflow-hidden'>
+            <div className='h-full overflow-auto'>
+              <table className='min-w-[920px] w-full'>
+                  <thead className='bg-gray-50 dark:bg-gray-800/50 sticky top-0 z-10'>
                 <tr>
                   {visibleColumns.name && (
                     <th
@@ -441,13 +442,14 @@ export function DatasetTable() {
               </div>
             )}
           </div>
+        </div>
         )}
       </div>
-      </div>
-
-      <aside className='w-[360px] border-l border-gray-200 dark:border-gray-800'>
-        <DatasetDetailPanel />
-      </aside>
     </div>
-  );
+
+    <aside className='w-full lg:w-[360px] border-t border-gray-200 dark:border-gray-800 lg:border-t-0 lg:border-l bg-white dark:bg-gray-950 max-h-full overflow-y-auto'>
+      <DatasetDetailPanel />
+    </aside>
+  </div>
+);
 }
