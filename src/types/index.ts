@@ -22,6 +22,33 @@ export type AgentName = 'janice' | 'eliza' | 'stuart' | 'genesis';
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
 
+export type DatasetHealth = 'healthy' | 'stale' | 'failed';
+
+export type PipelineScopeType = 'full' | 'node' | 'path' | 'stage';
+
+export interface MissionPipelineScope {
+  scopeType: PipelineScopeType;
+  nodeIds: string[];
+  rootNodeId?: string;
+  entryNodeId?: string;
+  terminalNodeIds?: string[];
+  label?: string;
+}
+
+export interface MissionDatasetVolume {
+  rows?: number;
+  bytes?: number;
+}
+
+export interface MissionDatasetRef {
+  datasetId: string;
+  alias?: string;
+  version: string;
+  statusAtRun: DatasetHealth;
+  volume?: MissionDatasetVolume;
+  pipelineNodeId?: string;
+}
+
 export interface Mission {
   id: string;
   name: string;
@@ -41,6 +68,11 @@ export interface Mission {
   substatus?: string;
   progress: number; // 0-100
   errorMessage?: string;
+  pipelineScope?: MissionPipelineScope;
+  inputDatasets?: MissionDatasetRef[];
+  outputDatasets?: MissionDatasetRef[];
+  relatedMissionIds?: string[];
+  affectedPipelineNodeIds?: string[];
 }
 
 export interface CreateMissionDto {
@@ -59,7 +91,7 @@ export interface LogEntry {
   timestamp: string;
   level: LogLevel;
   message: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface Dataset {
@@ -75,8 +107,16 @@ export interface Dataset {
   owner: string;
   description?: string;
   tags: string[];
-  health: 'healthy' | 'stale' | 'failed';
+  health: DatasetHealth;
   lastRefreshed?: string;
+  producedByMissionId?: string;
+  latestMissionId?: string;
+  latestPipelineNodeId?: string;
+  lineage?: {
+    upstreamDatasetIds: string[];
+    downstreamDatasetIds: string[];
+    primaryNodeId?: string;
+  };
 }
 
 export interface PipelineNode {
@@ -89,7 +129,11 @@ export interface PipelineNode {
   lastRun?: string;
   duration?: number; // seconds
   description?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
+  primaryDatasetId?: string;
+  lastMissionId?: string;
+  upstreamNodeIds?: string[];
+  downstreamNodeIds?: string[];
 }
 
 export interface PipelineEdge {
@@ -124,6 +168,120 @@ export interface ChatSession {
   updatedAt: string;
 }
 
+export type LineageEntityType = 'mission' | 'dataset' | 'pipeline_node';
+
+export type LineageRelationship =
+  | 'reads_from'
+  | 'writes_to'
+  | 'executes'
+  | 'feeds'
+  | 'impacts'
+  | 'validates';
+
+export type LineageNodeStatus = MissionStatus | DatasetHealth | PipelineNode['status'];
+
+export interface LineageNode {
+  id: string;
+  entityType: LineageEntityType;
+  label: string;
+  status: LineageNodeStatus;
+  mission?: Mission;
+  dataset?: Dataset;
+  pipelineNode?: PipelineNode;
+  relatedIds?: string[];
+}
+
+export interface LineageEdge {
+  id: string;
+  source: string;
+  target: string;
+  relationship: LineageRelationship;
+  missionId?: string;
+  datasetVersion?: string;
+  notes?: string;
+}
+
+export interface LineageGraphResponse {
+  metadata: {
+    updatedAt: string;
+    missionCount: number;
+    datasetCount: number;
+    pipelineNodeCount: number;
+  };
+  nodes: LineageNode[];
+  edges: LineageEdge[];
+}
+
+export interface MissionNodeTiming {
+  nodeId: string;
+  status: MissionStatus;
+  startedAt: string;
+  completedAt?: string;
+  durationSeconds?: number;
+}
+
+export interface MissionLineageInput {
+  datasetId: string;
+  pipelineNodeId?: string;
+  freshnessAtStart?: string;
+  healthAtStart: DatasetHealth;
+  version: string;
+}
+
+export interface MissionLineageOutput {
+  datasetId: string;
+  producedAt: string;
+  pipelineNodeId?: string;
+  freshnessImprovement?: string;
+  downstreamImpacts?: string[];
+  version: string;
+  health: DatasetHealth;
+}
+
+export interface MissionLineage {
+  missionId: string;
+  pipelineScope?: MissionPipelineScope;
+  inputs: MissionLineageInput[];
+  outputs: MissionLineageOutput[];
+  nodeTimings: MissionNodeTiming[];
+  downstreamImpacts?: Array<{
+    datasetId: string;
+    impactType: 'will_refresh' | 'blocked' | 'stale_warning';
+    reason?: string;
+  }>;
+  relatedMissions?: Array<{
+    missionId: string;
+    relationship: 'retry' | 'downstream_consumer' | 'upstream_dependency' | 'superseded_by';
+  }>;
+}
+
+export interface DatasetLineageNeighbor {
+  datasetId: string;
+  pipelineNodeId?: string;
+  producedByMissionId?: string;
+  consumingMissionId?: string;
+}
+
+export interface DatasetVersionEntry {
+  version: string;
+  missionId: string;
+  status: DatasetHealth;
+  producedAt: string;
+}
+
+export interface DatasetLineage {
+  datasetId: string;
+  currentProducerMissionId?: string;
+  upstream: DatasetLineageNeighbor[];
+  downstream: DatasetLineageNeighbor[];
+  freshness: {
+    lastUpdated?: string;
+    timeSinceRefresh?: string;
+    status: DatasetHealth;
+  };
+  versionHistory: DatasetVersionEntry[];
+}
+
 export interface MissionStats {
   total: number;
   running: number;
@@ -142,7 +300,7 @@ export interface SystemMetrics {
 
 export interface DataEvent {
   type: 'mission_status_changed' | 'new_log_entry' | 'metrics_updated';
-  payload: any;
+  payload: unknown;
   timestamp: string;
 }
 

@@ -1,27 +1,58 @@
-import type { Mission, Dataset, LogEntry, PipelineDAG, ChatMessage, CreateMissionDto, DataEvent } from '../types';
+import type {
+  Mission,
+  Dataset,
+  LogEntry,
+  PipelineDAG,
+  ChatMessage,
+  CreateMissionDto,
+  DataEvent,
+  MissionLineage,
+  DatasetLineage,
+  LineageGraphResponse,
+  DatasetHealth,
+} from '../types';
 import {
-  generateMissions,
-  generateDatasets,
-  generatePipelineDAG,
+  generateMockDomain,
   generateLogEntry,
   generateChatMessage,
-  generateMissionId
+  generateMissionId,
 } from './dataGenerator';
 
 export class MockDataStore {
   private static instance: MockDataStore;
 
-  public missions: Mission[] = generateMissions(30);
-  public datasets: Dataset[] = generateDatasets(50);
-  public pipeline: PipelineDAG = generatePipelineDAG();
+  public missions: Mission[];
+  public datasets: Dataset[];
+  public pipeline: PipelineDAG;
   public logs: Map<string, LogEntry[]> = new Map();
-  public chatMessages: ChatMessage[] = [
-    generateChatMessage('assistant', 'Hello! I\'m Genesis, your data agent assistant. I can help you monitor missions, analyze data quality, and optimize your data operations. How can I help you today?')
-  ];
+  public chatMessages: ChatMessage[];
 
+  private missionLineage: Map<string, MissionLineage>;
+  private datasetLineage: Map<string, DatasetLineage>;
+  private lineageGraph: LineageGraphResponse;
+  private missionIndex: Map<string, Mission>;
+  private datasetIndex: Map<string, Dataset>;
   private subscribers: Set<(event: DataEvent) => void> = new Set();
 
   private constructor() {
+    const domain = generateMockDomain();
+
+    this.missions = domain.missions;
+    this.datasets = domain.datasets;
+    this.pipeline = domain.pipeline;
+    this.lineageGraph = domain.lineageGraph;
+    this.missionLineage = new Map(Object.entries(domain.missionLineageMap));
+    this.datasetLineage = new Map(Object.entries(domain.datasetLineageMap));
+    this.missionIndex = new Map(this.missions.map(mission => [mission.id, mission] as const));
+    this.datasetIndex = new Map(this.datasets.map(dataset => [dataset.id, dataset] as const));
+
+    this.chatMessages = [
+      generateChatMessage(
+        'assistant',
+        "Hello! I'm Genesis, your data agent assistant. I can help you monitor missions, analyze data quality, and optimize your data operations. How can I help you today?",
+      ),
+    ];
+
     this.initializeMockLogs();
     this.startRealtimeSimulation();
   }
@@ -38,13 +69,14 @@ export class MockDataStore {
       const logCount = Math.floor(Math.random() * 20) + 5;
       const logs: LogEntry[] = [];
 
-      for (let i = 0; i < logCount; i++) {
+      for (let i = 0; i < logCount; i += 1) {
         logs.push(generateLogEntry(mission.id));
       }
 
-      this.logs.set(mission.id, logs.sort((a, b) =>
-        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-      ));
+      this.logs.set(
+        mission.id,
+        logs.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()),
+      );
     });
   }
 
@@ -59,17 +91,17 @@ export class MockDataStore {
   }
 
   private simulateMissionStatusChanges(): void {
-    const runningMissions = this.missions.filter(m => m.status === 'running');
+    const runningMissions = this.missions.filter(mission => mission.status === 'running');
 
     runningMissions.forEach(mission => {
-      if (Math.random() < 0.1) { // 10% chance
-        const outcomes = ['succeeded', 'failed', 'warning'];
-        const weights = [0.7, 0.15, 0.15]; // 70% success, 15% fail, 15% warning
+      if (Math.random() < 0.1) {
+        const outcomes: Mission['status'][] = ['succeeded', 'failed', 'warning'];
+        const weights = [0.7, 0.15, 0.15];
 
         let random = Math.random();
-        let selectedOutcome = outcomes[0];
+        let selectedOutcome: Mission['status'] = outcomes[0];
 
-        for (let i = 0; i < weights.length; i++) {
+        for (let i = 0; i < weights.length; i += 1) {
           if (random < weights[i]) {
             selectedOutcome = outcomes[i];
             break;
@@ -77,55 +109,66 @@ export class MockDataStore {
           random -= weights[i];
         }
 
-        mission.status = selectedOutcome as 'succeeded' | 'failed' | 'warning';
+        mission.status = selectedOutcome;
         mission.completedAt = new Date().toISOString();
+        mission.updatedAt = mission.completedAt;
         mission.progress = 100;
         mission.actualDuration = mission.estimatedDuration + Math.floor(Math.random() * 30) - 15;
 
-        if (selectedOutcome === 'failed') {
-          mission.errorMessage = 'Simulated failure during processing';
-          mission.healthScore = Math.floor(Math.random() * 40);
-        } else {
-          mission.healthScore = selectedOutcome === 'warning'
+        mission.healthScore = selectedOutcome === 'failed'
+          ? Math.floor(Math.random() * 40)
+          : selectedOutcome === 'warning'
             ? Math.floor(Math.random() * 25) + 60
             : Math.floor(Math.random() * 15) + 85;
-        }
+
+        mission.substatus = undefined;
+        mission.errorMessage = selectedOutcome === 'failed'
+          ? 'Simulated failure during processing'
+          : undefined;
+
+        this.updateAfterMissionCompletion(mission, selectedOutcome);
 
         this.notifySubscribers({
           type: 'mission_status_changed',
           payload: mission,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         });
       } else {
         mission.progress = Math.min(mission.progress + Math.floor(Math.random() * 10), 95);
+        mission.updatedAt = new Date().toISOString();
+        this.updateLineageGraphNode(mission.id, mission.status, mission);
       }
     });
 
-    const queuedMissions = this.missions.filter(m => m.status === 'queued');
-    if (queuedMissions.length > 0 && Math.random() < 0.2) { // 20% chance
+    const queuedMissions = this.missions.filter(mission => mission.status === 'queued');
+    if (queuedMissions.length > 0 && Math.random() < 0.2) {
       const mission = queuedMissions[0];
       mission.status = 'initializing';
       mission.startedAt = new Date().toISOString();
+      mission.updatedAt = mission.startedAt;
+      this.updateLineageGraphNode(mission.id, mission.status, mission);
 
       setTimeout(() => {
         mission.status = 'running';
         mission.substatus = 'Analyzing schema';
         mission.progress = 5;
+        mission.updatedAt = new Date().toISOString();
+        this.updateLineageGraphNode(mission.id, mission.status, mission);
 
         this.notifySubscribers({
           type: 'mission_status_changed',
           payload: mission,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         });
       }, 2000);
     }
   }
 
   private generateRealtimeLogs(): void {
-    const runningMissions = this.missions.filter(m => m.status === 'running');
+    const runningMissions = this.missions.filter(mission => mission.status === 'running');
 
     runningMissions.forEach(mission => {
-      if (Math.random() < 0.3) { // 30% chance per mission
+      if (Math.random() < 0.3) {
         const newLog = generateLogEntry(mission.id);
         const existingLogs = this.logs.get(mission.id) || [];
         existingLogs.push(newLog);
@@ -134,10 +177,105 @@ export class MockDataStore {
         this.notifySubscribers({
           type: 'new_log_entry',
           payload: { missionId: mission.id, log: newLog },
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         });
       }
     });
+  }
+
+  private updateAfterMissionCompletion(mission: Mission, outcome: Mission['status']): void {
+    if (!mission.completedAt) {
+      mission.completedAt = new Date().toISOString();
+    }
+    mission.updatedAt = mission.completedAt;
+
+    const datasetHealth: DatasetHealth = outcome === 'failed'
+      ? 'failed'
+      : outcome === 'warning'
+        ? 'stale'
+        : 'healthy';
+
+    mission.outputDatasets?.forEach(ref => {
+      const dataset = this.datasetIndex.get(ref.datasetId);
+      if (!dataset) {
+        return;
+      }
+
+      dataset.health = datasetHealth;
+      if (outcome !== 'failed') {
+        dataset.lastRefreshed = mission.completedAt ?? dataset.lastRefreshed;
+        dataset.producedByMissionId = mission.id;
+        dataset.latestMissionId = mission.id;
+      }
+
+      ref.statusAtRun = dataset.health;
+      if (mission.completedAt && outcome !== 'failed') {
+        ref.version = mission.completedAt;
+      }
+
+      const datasetLineage = this.datasetLineage.get(ref.datasetId);
+      if (datasetLineage) {
+        if (outcome !== 'failed' && mission.completedAt) {
+          datasetLineage.currentProducerMissionId = mission.id;
+          datasetLineage.freshness.lastUpdated = mission.completedAt;
+          datasetLineage.freshness.status = dataset.health;
+          datasetLineage.freshness.timeSinceRefresh = 'PT0S';
+          datasetLineage.versionHistory.unshift({
+            missionId: mission.id,
+            status: dataset.health,
+            version: mission.completedAt,
+            producedAt: mission.completedAt,
+          });
+          if (datasetLineage.versionHistory.length > 10) {
+            datasetLineage.versionHistory = datasetLineage.versionHistory.slice(0, 10);
+          }
+        } else {
+          datasetLineage.freshness.status = dataset.health;
+        }
+      }
+
+      this.updateLineageGraphNode(ref.datasetId, dataset.health, dataset);
+    });
+
+    const lineage = this.missionLineage.get(mission.id);
+    if (lineage && mission.completedAt) {
+      lineage.outputs = lineage.outputs.map(output => ({
+        ...output,
+        producedAt: mission.completedAt!,
+        version: mission.completedAt!,
+        health: outcome === 'failed' ? 'failed' : outcome === 'warning' ? 'stale' : 'healthy',
+      }));
+      lineage.downstreamImpacts = lineage.downstreamImpacts?.map(impact => ({
+        ...impact,
+        impactType: outcome === 'failed'
+          ? 'blocked'
+          : outcome === 'warning'
+            ? 'stale_warning'
+            : 'will_refresh',
+      }));
+    }
+
+    this.updateLineageGraphNode(mission.id, mission.status, mission);
+    this.lineageGraph.metadata.updatedAt = new Date().toISOString();
+  }
+
+  private updateLineageGraphNode(
+    id: string,
+    status: Mission['status'] | DatasetHealth,
+    payload?: Mission | Dataset,
+  ): void {
+    const node = this.lineageGraph.nodes.find(entry => entry.id === id);
+    if (!node) {
+      return;
+    }
+
+    node.status = status;
+    if (payload && node.entityType === 'mission') {
+      node.mission = payload as Mission;
+    }
+    if (payload && node.entityType === 'dataset') {
+      node.dataset = payload as Dataset;
+    }
   }
 
   private notifySubscribers(event: DataEvent): void {
@@ -149,7 +287,6 @@ export class MockDataStore {
     return () => this.subscribers.delete(callback);
   }
 
-  // API Methods
   async createMission(data: CreateMissionDto): Promise<Mission> {
     await this.delay(Math.random() * 1000 + 500);
 
@@ -164,7 +301,19 @@ export class MockDataStore {
     };
 
     this.missions.unshift(mission);
+    this.missionIndex.set(mission.id, mission);
     this.logs.set(mission.id, []);
+
+    this.lineageGraph.nodes.push({
+      id: mission.id,
+      entityType: 'mission',
+      label: mission.name,
+      status: mission.status,
+      mission,
+      relatedIds: [],
+    });
+    this.lineageGraph.metadata.missionCount += 1;
+    this.lineageGraph.metadata.updatedAt = new Date().toISOString();
 
     return mission;
   }
@@ -175,18 +324,18 @@ export class MockDataStore {
     let filtered = [...this.missions];
 
     if (filters?.status?.length) {
-      filtered = filtered.filter(m => filters.status!.includes(m.status));
+      filtered = filtered.filter(mission => filters.status!.includes(mission.status));
     }
 
     if (filters?.priority?.length) {
-      filtered = filtered.filter(m => filters.priority!.includes(m.priority));
+      filtered = filtered.filter(mission => filters.priority!.includes(mission.priority));
     }
 
     if (filters?.search) {
       const search = filters.search.toLowerCase();
-      filtered = filtered.filter(m =>
-        m.name.toLowerCase().includes(search) ||
-        m.goal.toLowerCase().includes(search)
+      filtered = filtered.filter(mission =>
+        mission.name.toLowerCase().includes(search) ||
+        mission.goal.toLowerCase().includes(search)
       );
     }
 
@@ -195,7 +344,13 @@ export class MockDataStore {
 
   async getMission(id: string): Promise<Mission | null> {
     await this.delay(Math.random() * 300 + 100);
-    return this.missions.find(m => m.id === id) || null;
+    return this.missionIndex.get(id) ?? null;
+  }
+
+  async getMissionLineage(id: string): Promise<MissionLineage | null> {
+    await this.delay(Math.random() * 200 + 100);
+    const lineage = this.missionLineage.get(id);
+    return lineage ? JSON.parse(JSON.stringify(lineage)) : null;
   }
 
   async getMissionLogs(missionId: string): Promise<LogEntry[]> {
@@ -210,18 +365,29 @@ export class MockDataStore {
 
     if (filters?.search) {
       const search = filters.search.toLowerCase();
-      filtered = filtered.filter(d =>
-        d.name.toLowerCase().includes(search) ||
-        d.schema.toLowerCase().includes(search)
+      filtered = filtered.filter(dataset =>
+        dataset.name.toLowerCase().includes(search) ||
+        dataset.schema.toLowerCase().includes(search)
       );
     }
 
     return filtered;
   }
 
+  async getDatasetLineage(id: string): Promise<DatasetLineage | null> {
+    await this.delay(Math.random() * 200 + 100);
+    const lineage = this.datasetLineage.get(id);
+    return lineage ? JSON.parse(JSON.stringify(lineage)) : null;
+  }
+
   async getPipeline(): Promise<PipelineDAG> {
     await this.delay(Math.random() * 400 + 200);
     return this.pipeline;
+  }
+
+  async getLineageGraph(): Promise<LineageGraphResponse> {
+    await this.delay(Math.random() * 400 + 200);
+    return JSON.parse(JSON.stringify(this.lineageGraph));
   }
 
   async sendChatMessage(content: string): Promise<ChatMessage> {
@@ -252,14 +418,14 @@ export class MockDataStore {
   private handleSlashCommand(command: string): string {
     switch (command.toLowerCase()) {
       case '/status': {
-        const running = this.missions.filter(m => m.status === 'running').length;
+        const running = this.missions.filter(mission => mission.status === 'running').length;
         const total = this.missions.length;
         return `System Status:\n• ${running} missions running\n• ${total} total missions\n• All systems operational`;
       }
       case '/missions': {
         const recent = this.missions.slice(0, 5);
-        return `Recent Missions:\n${recent.map(m =>
-          `• ${m.name} - ${m.status.toUpperCase()}`
+        return `Recent Missions:\n${recent.map(mission =>
+          `• ${mission.name} - ${mission.status.toUpperCase()}`
         ).join('\n')}`;
       }
       case '/help': {
