@@ -14,7 +14,7 @@ interface ChatStore {
   clearMessages: () => void;
 }
 
-export const useChatStore = create<ChatStore>((set, get) => ({
+export const useChatStore = create<ChatStore>((set) => ({
   messages: [],
   isLoading: false,
   isTyping: false,
@@ -26,6 +26,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       const messages = await mockDataStore.getChatMessages();
       set({ messages, isLoading: false });
     } catch (error) {
+      console.error(error);
       set({ error: 'Failed to fetch messages', isLoading: false });
     }
   },
@@ -72,6 +73,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         isTyping: false,
       }));
     } catch (error) {
+      console.error(error);
       set(state => ({
         messages: state.messages.map(msg =>
           msg.id === userMessage.id

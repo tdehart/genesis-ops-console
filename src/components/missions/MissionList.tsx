@@ -3,7 +3,6 @@ import { Plus, Filter, Search, AlertCircle, RefreshCw } from 'lucide-react';
 import { useMissionStore } from '../../stores/missionStore';
 import { MissionCard } from './MissionCard';
 import { CreateMissionModal } from './CreateMissionModal';
-import type { MissionStatus, MissionPriority } from '../../types';
 
 export function MissionList() {
   const {
@@ -18,9 +17,6 @@ export function MissionList() {
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<MissionStatus[]>([]);
-  const [priorityFilter, setPriorityFilter] = useState<MissionPriority[]>([]);
-
   useEffect(() => {
     fetchMissions();
   }, [fetchMissions]);
@@ -28,10 +24,8 @@ export function MissionList() {
   useEffect(() => {
     setFilters({
       search: searchTerm || undefined,
-      status: statusFilter.length > 0 ? statusFilter : undefined,
-      priority: priorityFilter.length > 0 ? priorityFilter : undefined,
     });
-  }, [searchTerm, statusFilter, priorityFilter, setFilters]);
+  }, [searchTerm, setFilters]);
 
   const stats = {
     total: missions.length,
