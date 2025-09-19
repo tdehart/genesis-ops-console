@@ -1,6 +1,6 @@
 import { useRealtimeUpdates } from '../../hooks/useRealtimeUpdates';
 import { MissionList } from './MissionList';
-import { LogPanel } from './LogPanel';
+import { MissionDetailPanel } from './MissionDetailPanel';
 
 export function MissionPage() {
   useRealtimeUpdates();
@@ -12,9 +12,9 @@ export function MissionPage() {
         <MissionList />
       </div>
 
-      {/* Log Panel - Right Panel */}
+      {/* Mission Detail - Right Panel */}
       <div className='w-1/2'>
-        <LogPanel />
+        <MissionDetailPanel />
       </div>
     </div>
   );
