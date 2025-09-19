@@ -30,8 +30,8 @@ const AGENTS: AgentName[] = ['janice', 'eliza', 'stuart', 'genesis'];
 const PRIORITIES: MissionPriority[] = ['high', 'medium', 'low'];
 const LOG_LEVELS: LogLevel[] = ['DEBUG', 'INFO', 'WARN', 'ERROR'];
 
-const DEFAULT_MISSION_COUNT = 15;
-const DEFAULT_DATASET_COUNT = 15;
+const DEFAULT_MISSION_COUNT = 3;
+const DEFAULT_DATASET_COUNT = 10;
 
 interface MissionBlueprint {
   key: string;
@@ -236,9 +236,9 @@ const MISSION_BLUEPRINTS: MissionBlueprint[] = [
 ];
 
 const BLUEPRINT_SCENARIOS: Record<string, MissionStatus[]> = {
-  customer_insights_refresh: ['running', 'succeeded', 'succeeded', 'warning', 'failed'],
-  orders_quality_guard: ['running', 'succeeded', 'warning', 'failed', 'succeeded'],
-  dashboard_sync_cycle: ['running', 'failed', 'warning', 'succeeded', 'succeeded'],
+  customer_insights_refresh: ['running'],
+  orders_quality_guard: ['succeeded'],
+  dashboard_sync_cycle: ['warning'],
 };
 
 function addMinutes(date: Date, minutes: number): Date {
@@ -1141,11 +1141,11 @@ export function generateChatMessage(role: 'user' | 'assistant', content?: string
     status: 'delivered',
     metadata: role === 'assistant'
       ? {
-          suggestions: faker.helpers.arrayElements([
-            'Open mission lineage',
-            'Inspect dataset history',
-            'Trigger downstream refresh',
-            'Share mission summary',
+        suggestions: faker.helpers.arrayElements([
+            'Show dataset pulse',
+            'Share diagnostics query',
+            'Summarize mission status',
+            'List active missions',
           ], { min: 0, max: 2 }),
         }
       : undefined,

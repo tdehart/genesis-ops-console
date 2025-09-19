@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useChatStore } from '../../stores/chatStore';
 import { Send, Bot, User, Paperclip, MoreVertical, Download, AlertCircle, RefreshCw } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
@@ -9,15 +9,14 @@ import { tomorrow } from 'react-syntax-highlighter/dist/cjs/styles/prism';
 const SLASH_COMMANDS = [
   { command: '/status', description: 'Get system status overview' },
   { command: '/missions', description: 'List recent missions' },
-  { command: '/analyze', description: 'Analyze a dataset for quality issues' },
   { command: '/help', description: 'Show available commands' },
 ];
 
 const QUICK_ACTIONS = [
-  'What\'s the status of my data migration?',
-  'Show me the latest pipeline runs',
-  'How do I fix failing tests?',
-  'Analyze customer table for data quality',
+  'Give me a quick mission insight',
+  'Tell me about dataset freshness',
+  'Can you share a diagnostic query?',
+  'List active missions',
 ];
 
 export function ChatInterface() {
@@ -35,6 +34,32 @@ export function ChatInterface() {
   const [showCommands, setShowCommands] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const markdownComponents = useMemo(() => ({
+    code({ className, children, ...props }: { className?: string; children: ReactNode }) {
+      const match = /language-(\w+)/.exec(className || '');
+      const isInline = !match;
+
+      if (isInline) {
+        return (
+          <code className="bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded text-sm" {...props}>
+            {children}
+          </code>
+        );
+      }
+
+      return (
+        <SyntaxHighlighter
+          style={tomorrow}
+          language={match ? match[1] : undefined}
+          PreTag="div"
+          className="rounded-md text-sm"
+        >
+          {String(children).replace(/\n$/, '')}
+        </SyntaxHighlighter>
+      );
+    },
+  }), []);
 
   useEffect(() => {
     fetchMessages();
@@ -203,41 +228,20 @@ export function ChatInterface() {
                       ? 'bg-primary-500 text-white'
                       : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700'
                   }`}>
-                    {message.role === 'assistant' ? (
-                      <div className="prose prose-sm max-w-none dark:prose-invert">
-                        <ReactMarkdown
-                          components={{
-                            code({ className, children, ...props }) {
-                              const match = /language-(\w+)/.exec(className || '');
-                              const isInline = !match;
+                  {(() => {
+                    const isAssistant = message.role === 'assistant';
+                    const markdownClass = isAssistant
+                      ? 'prose prose-sm max-w-none dark:prose-invert'
+                      : 'space-y-2 text-sm leading-relaxed';
 
-                              if (isInline) {
-                                return (
-                                  <code className="bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded text-sm" {...props}>
-                                    {children}
-                                  </code>
-                                );
-                              }
-
-                              return (
-                                <SyntaxHighlighter
-                                  style={tomorrow}
-                                  language={match[1]}
-                                  PreTag="div"
-                                  className="rounded-md text-sm"
-                                >
-                                  {String(children).replace(/\n$/, '')}
-                                </SyntaxHighlighter>
-                              );
-                            },
-                          }}
-                        >
+                    return (
+                      <div className={markdownClass}>
+                        <ReactMarkdown components={markdownComponents}>
                           {message.content}
                         </ReactMarkdown>
                       </div>
-                    ) : (
-                      <p className="whitespace-pre-wrap">{message.content}</p>
-                    )}
+                    );
+                  })()}
                   </div>
 
                   {/* Message metadata */}

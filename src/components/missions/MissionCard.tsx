@@ -1,6 +1,6 @@
 import type { Mission } from '../../types';
 import { StatusBadge } from '../shared/StatusBadge';
-import { Clock, User, Target, MoreVertical } from 'lucide-react';
+import { Clock, User, Target, MoreVertical, Hash } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
 interface MissionCardProps {
@@ -29,6 +29,14 @@ export function MissionCard({ mission, onClick, isSelected = false }: MissionCar
     }
   };
 
+  const startedAt = mission.startedAt ? new Date(mission.startedAt) : null;
+  const completedAt = mission.completedAt ? new Date(mission.completedAt) : null;
+  const durationMinutes = mission.actualDuration ?? (
+    startedAt && completedAt
+      ? Math.max(Math.round((completedAt.getTime() - startedAt.getTime()) / 60000), 0)
+      : undefined
+  );
+
   return (
     <div
       onClick={onClick}
@@ -39,8 +47,14 @@ export function MissionCard({ mission, onClick, isSelected = false }: MissionCar
       }`}
     >
       <div className="flex items-start justify-between mb-3">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
+        <div className="flex-1 space-y-1">
+          <div className="flex items-center gap-2">
+            <Hash className="h-3.5 w-3.5 text-gray-400" />
+            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+              {mission.id}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
             <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">
               {mission.name}
             </h3>
@@ -90,8 +104,8 @@ export function MissionCard({ mission, onClick, isSelected = false }: MissionCar
         </div>
       )}
 
-      <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-        <div className="flex items-center gap-4">
+      <div className="grid grid-cols-2 gap-3 text-xs text-gray-500 dark:text-gray-400">
+        <div className="space-y-1">
           <div className="flex items-center gap-1">
             <User className="h-3 w-3" />
             <span className="capitalize">{mission.assignedAgent}</span>
@@ -100,14 +114,19 @@ export function MissionCard({ mission, onClick, isSelected = false }: MissionCar
             <Target className="h-3 w-3" />
             <span className="capitalize">{mission.source}</span>
           </div>
-          <div className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            <span>{mission.estimatedDuration}m</span>
-          </div>
         </div>
-        <div className="text-right">
-          <div>Health: {mission.healthScore}/100</div>
-          <div>{formatDistanceToNow(new Date(mission.createdAt), { addSuffix: true })}</div>
+        <div className="space-y-1 text-right">
+          <div className="flex items-center gap-1 justify-end">
+            <Clock className="h-3 w-3" />
+            <span>
+              {startedAt
+                ? `Started ${formatDistanceToNow(startedAt, { addSuffix: true })}`
+                : 'Not started'}
+            </span>
+          </div>
+          <div>
+            Duration: {durationMinutes != null ? `${durationMinutes}m` : '—'}
+          </div>
         </div>
       </div>
     </div>

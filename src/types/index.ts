@@ -83,6 +83,9 @@ export interface CreateMissionDto {
   priority: MissionPriority;
   assignedAgent: AgentName;
   estimatedDuration: number;
+  pipelineScope?: MissionPipelineScope;
+  inputDatasetIds?: string[];
+  outputDatasetIds?: string[];
 }
 
 export interface LogEntry {

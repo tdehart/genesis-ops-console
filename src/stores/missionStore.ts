@@ -13,6 +13,8 @@ interface MissionStore {
   // Actions
   fetchMissions: () => Promise<void>;
   createMission: (data: CreateMissionDto) => Promise<Mission>;
+  cancelMission: (missionId: string) => Promise<void>;
+  retryMission: (missionId: string) => Promise<void>;
   selectMission: (mission: Mission | null) => void;
   selectMissionById: (missionId: string | null) => void;
   setFilters: (filters: FilterOptions) => void;
@@ -59,6 +61,38 @@ export const useMissionStore = create<MissionStore>((set, get) => ({
       console.error(error);
       set({ error: 'Failed to create mission', isLoading: false });
       throw error;
+    }
+  },
+
+  cancelMission: async (missionId: string) => {
+    try {
+      const updatedMission = await mockDataStore.cancelMission(missionId);
+      if (!updatedMission) {
+        return;
+      }
+      const missions = get().missions.map((mission) =>
+        mission.id === updatedMission.id ? updatedMission : mission
+      );
+      set({ missions, selectedMission: updatedMission, selectedMissionId: updatedMission.id });
+    } catch (error) {
+      console.error(error);
+      set({ error: 'Failed to cancel mission' });
+    }
+  },
+
+  retryMission: async (missionId: string) => {
+    try {
+      const updatedMission = await mockDataStore.retryMission(missionId);
+      if (!updatedMission) {
+        return;
+      }
+      const missions = get().missions.map((mission) =>
+        mission.id === updatedMission.id ? updatedMission : mission
+      );
+      set({ missions, selectedMission: updatedMission, selectedMissionId: updatedMission.id });
+    } catch (error) {
+      console.error(error);
+      set({ error: 'Failed to retry mission' });
     }
   },
 
