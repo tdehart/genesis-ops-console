@@ -50,7 +50,10 @@ const MISSION_INTENT_CONTEXTS: Array<{
       'dash_customer_health',
     ],
     inputDatasetIds: ['raw.customers', 'raw.orders'],
-    outputDatasetIds: ['marts.customer_analytics', 'dashboards.customer_health'],
+    outputDatasetIds: [
+      'marts.customer_analytics',
+      'dashboards.customer_health',
+    ],
   },
   {
     keywords: ['order', 'quality', 'validation'],
@@ -62,7 +65,11 @@ const MISSION_INTENT_CONTEXTS: Array<{
   {
     keywords: ['dashboard', 'sync', 'executive'],
     label: 'Dashboard Sync Cycle',
-    nodeIds: ['int_customer_orders', 'mart_customer_analytics', 'dash_customer_health'],
+    nodeIds: [
+      'int_customer_orders',
+      'mart_customer_analytics',
+      'dash_customer_health',
+    ],
     inputDatasetIds: ['warehouse.customer_orders'],
     outputDatasetIds: ['dashboards.customer_health'],
   },
@@ -140,7 +147,7 @@ export class MockDataStore {
   private startRealtimeSimulation(): void {
     setInterval(() => {
       this.simulateMissionStatusChanges();
-    }, 5000);
+    }, 500);
 
     const scheduleLogs = () => {
       this.generateRealtimeLogs();
@@ -158,15 +165,21 @@ export class MockDataStore {
     runningMissions.forEach((mission) => {
       const completionChance =
         mission.progress >= 95
-          ? 0.5
+          ? 0.65
           : mission.progress >= 85
-            ? 0.25
+            ? 0.35
             : mission.progress >= 70
-              ? 0.12
-              : 0.04;
+              ? 0.18
+              : mission.progress >= 40
+                ? 0.08
+                : 0.02;
 
       if (Math.random() < completionChance) {
-        const outcomes: Mission['status'][] = ['succeeded', 'failed', 'warning'];
+        const outcomes: Mission['status'][] = [
+          'succeeded',
+          'failed',
+          'warning',
+        ];
         const weights = [0.72, 0.16, 0.12];
 
         let random = Math.random();
@@ -208,8 +221,8 @@ export class MockDataStore {
           timestamp: new Date().toISOString(),
         });
       } else {
-        const increment = Math.floor(Math.random() * 5) + 2; // 2-6%
-        mission.progress = Math.min(mission.progress + increment, 97);
+        const increment = Math.floor(Math.random() * 8) + 8; // 8-15%
+        mission.progress = Math.min(mission.progress + increment, 99);
         mission.updatedAt = new Date().toISOString();
 
         if (mission.progress >= 90) {
@@ -218,11 +231,14 @@ export class MockDataStore {
           mission.substatus =
             Math.random() < 0.4
               ? 'Running downstream validation checks'
-              : RUNNING_SUBSTATUSES[Math.floor(Math.random() * RUNNING_SUBSTATUSES.length)];
+              : RUNNING_SUBSTATUSES[
+                  Math.floor(Math.random() * RUNNING_SUBSTATUSES.length)
+                ];
         } else {
-          mission.substatus = RUNNING_SUBSTATUSES[
-            Math.floor(Math.random() * RUNNING_SUBSTATUSES.length)
-          ];
+          mission.substatus =
+            RUNNING_SUBSTATUSES[
+              Math.floor(Math.random() * RUNNING_SUBSTATUSES.length)
+            ];
         }
 
         this.updateLineageGraphNode(mission.id, mission.status, mission);
@@ -242,7 +258,7 @@ export class MockDataStore {
       setTimeout(() => {
         mission.status = 'running';
         mission.substatus = 'Analyzing schema';
-        mission.progress = 5;
+        mission.progress = 12;
         mission.updatedAt = new Date().toISOString();
         this.updateLineageGraphNode(mission.id, mission.status, mission);
 
@@ -417,12 +433,8 @@ export class MockDataStore {
     const fallbackInputIds = inferredContext?.inputDatasetIds ?? [];
     const fallbackOutputIds = inferredContext?.outputDatasetIds ?? [];
 
-    const uniqueInputIds = Array.from(
-      new Set(inputDatasetIds.length ? inputDatasetIds : fallbackInputIds)
-    );
-    const uniqueOutputIds = Array.from(
-      new Set(outputDatasetIds.length ? outputDatasetIds : fallbackOutputIds)
-    );
+    const uniqueInputIds = Array.from(new Set([...(inputDatasetIds.length ? inputDatasetIds : fallbackInputIds)]));
+    const uniqueOutputIds = Array.from(new Set([...(outputDatasetIds.length ? outputDatasetIds : fallbackOutputIds)]));
 
     const inputRefs = uniqueInputIds
       .map((datasetId) =>
@@ -970,17 +982,32 @@ export class MockDataStore {
     const insightResponse = `### Quick Insight\n\n- **Query:** _${normalized || 'general status'}_\n- **Running missions:** ${running.length}\n- **Failed missions:** ${failed.length}\n\nLet me know if you want me to drill into a specific mission.`;
 
     const lower = normalized.toLowerCase();
-    if (lower.includes('diagnostic') || lower.includes('sql') || lower.includes('probe')) {
+    if (
+      lower.includes('diagnostic') ||
+      lower.includes('sql') ||
+      lower.includes('probe')
+    ) {
       return diagnosticsResponse;
     }
 
-    if (lower.includes('dataset') || lower.includes('freshness') || lower.includes('table')) {
+    if (
+      lower.includes('dataset') ||
+      lower.includes('freshness') ||
+      lower.includes('table')
+    ) {
       return datasetResponse;
     }
 
-    const candidates = [insightResponse, datasetResponse, diagnosticsResponse].filter(Boolean);
+    const candidates = [
+      insightResponse,
+      datasetResponse,
+      diagnosticsResponse,
+    ].filter(Boolean);
     if (!candidates.length) {
-      return fallback[Math.floor(Math.random() * fallback.length)] ?? 'Ready when you are!';
+      return (
+        fallback[Math.floor(Math.random() * fallback.length)] ??
+        'Ready when you are!'
+      );
     }
 
     return candidates[Math.floor(Math.random() * candidates.length)];
