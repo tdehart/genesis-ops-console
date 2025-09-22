@@ -22,15 +22,18 @@ const statusConfig = {
   },
   succeeded: {
     label: 'Succeeded',
-    className: 'bg-success-100 text-success-800 dark:bg-success-900 dark:text-success-200',
+    className:
+      'bg-success-100 text-success-800 dark:bg-success-900 dark:text-success-200',
   },
   failed: {
     label: 'Failed',
-    className: 'bg-error-100 text-error-800 dark:bg-error-900 dark:text-error-200',
+    className:
+      'bg-error-100 text-error-800 dark:bg-error-900 dark:text-error-200',
   },
   warning: {
     label: 'Warning',
-    className: 'bg-warning-100 text-warning-800 dark:bg-warning-900 dark:text-warning-200',
+    className:
+      'bg-warning-100 text-warning-800 dark:bg-warning-900 dark:text-warning-200',
   },
   cancelled: {
     label: 'Cancelled',
@@ -44,7 +47,11 @@ const sizeClasses = {
   lg: 'px-3 py-1 text-sm',
 };
 
-export function StatusBadge({ status, animated = false, size = 'md' }: StatusBadgeProps) {
+export function StatusBadge({
+  status,
+  animated = false,
+  size = 'md',
+}: StatusBadgeProps) {
   const config = statusConfig[status];
   const isRunning = status === 'running' || status === 'initializing';
 
@@ -58,7 +65,7 @@ export function StatusBadge({ status, animated = false, size = 'md' }: StatusBad
       )}
     >
       {isRunning && (
-        <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+        <span className='mr-1.5 h-1.5 w-1.5 rounded-full bg-current animate-pulse' />
       )}
       {config.label}
     </span>

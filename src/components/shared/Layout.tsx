@@ -10,7 +10,7 @@ import {
   MessageSquare,
   Bell,
   Settings,
-  User
+  User,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -27,14 +27,14 @@ export function Layout() {
   const location = useLocation();
 
   return (
-    <div className="h-screen flex overflow-hidden bg-gray-100 dark:bg-gray-900">
+    <div className='h-screen flex overflow-hidden bg-gray-100 dark:bg-gray-900'>
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 lg:hidden"
+          className='fixed inset-0 z-40 lg:hidden'
           onClick={() => setSidebarOpen(false)}
         >
-          <div className="absolute inset-0 bg-gray-600 opacity-75" />
+          <div className='absolute inset-0 bg-gray-600 opacity-75' />
         </div>
       )}
 
@@ -45,32 +45,33 @@ export function Layout() {
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">G</span>
+        <div className='flex items-center justify-between h-16 px-6 border-b border-gray-200 dark:border-gray-700'>
+          <div className='flex items-center gap-3'>
+            <div className='w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center'>
+              <span className='text-white font-bold text-sm'>G</span>
             </div>
             <div>
-              <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">
+              <h1 className='text-lg font-bold text-gray-900 dark:text-gray-100'>
                 Genesis
               </h1>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p className='text-xs text-gray-500 dark:text-gray-400'>
                 Ops Console
               </p>
             </div>
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+            className='lg:hidden p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'
           >
-            <X className="h-5 w-5" />
+            <X className='h-5 w-5' />
           </button>
         </div>
 
-        <nav className="mt-6 px-3">
-          <div className="space-y-1">
+        <nav className='mt-6 px-3'>
+          <div className='space-y-1'>
             {navigation.map((item) => {
-              const isActive = location.pathname === item.href ||
+              const isActive =
+                location.pathname === item.href ||
                 (item.href !== '/' && location.pathname.startsWith(item.href));
               const Icon = item.icon;
 
@@ -100,50 +101,35 @@ export function Layout() {
             })}
           </div>
         </nav>
-
-        {/* System Status */}
-        <div className="absolute bottom-0 left-0 right-0 p-6">
-          <div className="bg-success-50 dark:bg-success-900/20 border border-success-200 dark:border-success-800 rounded-lg p-3">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-success-500 rounded-full animate-pulse" />
-              <span className="text-sm font-medium text-success-700 dark:text-success-300">
-                All Systems Operational
-              </span>
-            </div>
-            <p className="text-xs text-success-600 dark:text-success-400 mt-1">
-              3 agents active • 12 missions running
-            </p>
-          </div>
-        </div>
       </div>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className='flex-1 flex flex-col overflow-hidden'>
         {/* Top header */}
-        <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center justify-between h-16 px-6">
+        <header className='bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700'>
+          <div className='flex items-center justify-between h-16 px-6'>
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+              className='lg:hidden p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'
             >
-              <Menu className="h-5 w-5" />
+              <Menu className='h-5 w-5' />
             </button>
 
-            <div className="flex items-center gap-4 ml-auto">
-              <button className="p-2 rounded-full text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 relative">
-                <Bell className="h-5 w-5" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-error-500 rounded-full" />
+            <div className='flex items-center gap-4 ml-auto'>
+              <button className='p-2 rounded-full text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 relative'>
+                <Bell className='h-5 w-5' />
+                <span className='absolute top-1 right-1 w-2 h-2 bg-error-500 rounded-full' />
               </button>
 
-              <button className="p-2 rounded-full text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">
-                <Settings className="h-5 w-5" />
+              <button className='p-2 rounded-full text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'>
+                <Settings className='h-5 w-5' />
               </button>
 
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center">
-                  <User className="h-4 w-4 text-gray-600 dark:text-gray-300" />
+              <div className='flex items-center gap-3'>
+                <div className='w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center'>
+                  <User className='h-4 w-4 text-gray-600 dark:text-gray-300' />
                 </div>
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                <span className='text-sm font-medium text-gray-700 dark:text-gray-300'>
                   Data Engineer
                 </span>
               </div>
@@ -152,7 +138,7 @@ export function Layout() {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-hidden">
+        <main className='flex-1 overflow-hidden'>
           <Outlet />
         </main>
       </div>

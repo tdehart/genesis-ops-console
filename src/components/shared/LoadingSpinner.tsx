@@ -12,9 +12,13 @@ const sizeClasses = {
   lg: 'h-12 w-12',
 };
 
-export function LoadingSpinner({ size = 'md', className, text }: LoadingSpinnerProps) {
+export function LoadingSpinner({
+  size = 'md',
+  className,
+  text,
+}: LoadingSpinnerProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3">
+    <div className='flex flex-col items-center justify-center gap-3'>
       <div
         className={cn(
           'animate-spin rounded-full border-b-2 border-primary-500',
@@ -23,7 +27,7 @@ export function LoadingSpinner({ size = 'md', className, text }: LoadingSpinnerP
         )}
       />
       {text && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">{text}</p>
+        <p className='text-sm text-gray-600 dark:text-gray-400'>{text}</p>
       )}
     </div>
   );
