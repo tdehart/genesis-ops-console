@@ -36,7 +36,7 @@ export const useMissionStore = create<MissionStore>((set, get) => ({
       const missions = await mockDataStore.getMissions(filters);
       const { selectedMissionId } = get();
       const selectedMission = selectedMissionId
-        ? missions.find((mission) => mission.id === selectedMissionId) ?? null
+        ? (missions.find((mission) => mission.id === selectedMissionId) ?? null)
         : null;
       set({ missions, selectedMission, isLoading: false });
     } catch (error) {
@@ -73,7 +73,11 @@ export const useMissionStore = create<MissionStore>((set, get) => ({
       const missions = get().missions.map((mission) =>
         mission.id === updatedMission.id ? updatedMission : mission
       );
-      set({ missions, selectedMission: updatedMission, selectedMissionId: updatedMission.id });
+      set({
+        missions,
+        selectedMission: updatedMission,
+        selectedMissionId: updatedMission.id,
+      });
     } catch (error) {
       console.error(error);
       set({ error: 'Failed to cancel mission' });
@@ -89,7 +93,11 @@ export const useMissionStore = create<MissionStore>((set, get) => ({
       const missions = get().missions.map((mission) =>
         mission.id === updatedMission.id ? updatedMission : mission
       );
-      set({ missions, selectedMission: updatedMission, selectedMissionId: updatedMission.id });
+      set({
+        missions,
+        selectedMission: updatedMission,
+        selectedMissionId: updatedMission.id,
+      });
     } catch (error) {
       console.error(error);
       set({ error: 'Failed to retry mission' });
@@ -102,7 +110,9 @@ export const useMissionStore = create<MissionStore>((set, get) => ({
 
   selectMissionById: (missionId: string | null) => {
     const { missions } = get();
-    const mission = missionId ? missions.find((item) => item.id === missionId) ?? null : null;
+    const mission = missionId
+      ? (missions.find((item) => item.id === missionId) ?? null)
+      : null;
     set({ selectedMission: mission, selectedMissionId: missionId });
   },
 

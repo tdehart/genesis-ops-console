@@ -53,7 +53,7 @@ export function CustomNode({ data }: CustomNodeProps) {
 
   return (
     <div
-      className="relative px-4 py-3 rounded-xl border cursor-pointer transition-all duration-200 text-white"
+      className='relative px-4 py-3 rounded-xl border cursor-pointer transition-all duration-200 text-white'
       style={{
         background,
         borderColor: accent,
@@ -62,35 +62,41 @@ export function CustomNode({ data }: CustomNodeProps) {
       onClick={data.onSelect}
     >
       {data.isSelected ? (
-        <span className="absolute inset-0 rounded-xl border-2 border-white/50 pointer-events-none" />
+        <span className='absolute inset-0 rounded-xl border-2 border-white/50 pointer-events-none' />
       ) : null}
       <Handle
-        type="target"
+        type='target'
         position={Position.Top}
-        style={{ background: 'rgba(255, 255, 255, 0.85)', width: 10, height: 10 }}
+        style={{
+          background: 'rgba(255, 255, 255, 0.85)',
+          width: 10,
+          height: 10,
+        }}
       />
 
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20 backdrop-blur-sm">
-            <Icon className="h-4 w-4" />
+      <div className='flex items-start justify-between gap-3'>
+        <div className='flex items-center gap-2'>
+          <span className='flex h-9 w-9 items-center justify-center rounded-lg bg-white/20 backdrop-blur-sm'>
+            <Icon className='h-4 w-4' />
           </span>
           <div>
-            <div className="text-sm font-semibold leading-snug drop-shadow-sm">
+            <div className='text-sm font-semibold leading-snug drop-shadow-sm'>
               {data.name}
             </div>
-            <div className="text-xs uppercase tracking-wide text-white/80">
+            <div className='text-xs uppercase tracking-wide text-white/80'>
               {data.type}
             </div>
           </div>
         </div>
-        <span className={`px-2 py-0.5 text-[11px] font-semibold rounded-full shadow-sm ${STATUS_BADGE_BG[data.status]}`}>
+        <span
+          className={`px-2 py-0.5 text-[11px] font-semibold rounded-full shadow-sm ${STATUS_BADGE_BG[data.status]}`}
+        >
           {data.status}
         </span>
       </div>
 
       {activeMissions.length ? (
-        <div className="mt-2 flex flex-wrap gap-1">
+        <div className='mt-2 flex flex-wrap gap-1'>
           {activeMissions.slice(0, 2).map((mission) => (
             <span
               key={mission.id}
@@ -101,7 +107,7 @@ export function CustomNode({ data }: CustomNodeProps) {
             </span>
           ))}
           {activeMissions.length > 2 ? (
-            <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-white/60 text-gray-700">
+            <span className='px-2 py-0.5 text-[10px] font-semibold rounded-full bg-white/60 text-gray-700'>
               +{activeMissions.length - 2}
             </span>
           ) : null}
@@ -109,9 +115,13 @@ export function CustomNode({ data }: CustomNodeProps) {
       ) : null}
 
       <Handle
-        type="source"
+        type='source'
         position={Position.Bottom}
-        style={{ background: 'rgba(255, 255, 255, 0.85)', width: 10, height: 10 }}
+        style={{
+          background: 'rgba(255, 255, 255, 0.85)',
+          width: 10,
+          height: 10,
+        }}
       />
     </div>
   );

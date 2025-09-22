@@ -54,7 +54,7 @@ export const useLogStore = create<LogStore>((set, get) => ({
   },
 
   toggleAutoScroll: () => {
-    set(state => ({ autoScroll: !state.autoScroll }));
+    set((state) => ({ autoScroll: !state.autoScroll }));
   },
 
   clearLogs: (missionId: string) => {

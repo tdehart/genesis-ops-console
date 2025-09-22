@@ -181,7 +181,10 @@ export type LineageRelationship =
   | 'impacts'
   | 'validates';
 
-export type LineageNodeStatus = MissionStatus | DatasetHealth | PipelineNode['status'];
+export type LineageNodeStatus =
+  | MissionStatus
+  | DatasetHealth
+  | PipelineNode['status'];
 
 export interface LineageNode {
   id: string;
@@ -254,7 +257,11 @@ export interface MissionLineage {
   }>;
   relatedMissions?: Array<{
     missionId: string;
-    relationship: 'retry' | 'downstream_consumer' | 'upstream_dependency' | 'superseded_by';
+    relationship:
+      | 'retry'
+      | 'downstream_consumer'
+      | 'upstream_dependency'
+      | 'superseded_by';
   }>;
 }
 

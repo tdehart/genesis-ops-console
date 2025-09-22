@@ -36,7 +36,7 @@ export const useDatasetStore = create<DatasetStore>((set, get) => ({
         search: searchTerm || undefined,
       });
       const selectedDataset = selectedDatasetId
-        ? datasets.find((dataset) => dataset.id === selectedDatasetId) ?? null
+        ? (datasets.find((dataset) => dataset.id === selectedDatasetId) ?? null)
         : null;
       set({ datasets, selectedDataset, isLoading: false });
     } catch (error) {
@@ -51,7 +51,9 @@ export const useDatasetStore = create<DatasetStore>((set, get) => ({
 
   selectDatasetById: (datasetId: string | null) => {
     const { datasets } = get();
-    const dataset = datasetId ? datasets.find((item) => item.id === datasetId) ?? null : null;
+    const dataset = datasetId
+      ? (datasets.find((item) => item.id === datasetId) ?? null)
+      : null;
     set({ selectedDataset: dataset, selectedDatasetId: datasetId });
   },
 

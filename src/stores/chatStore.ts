@@ -41,18 +41,16 @@ export const useChatStore = create<ChatStore>((set) => ({
     };
 
     // Add user message immediately
-    set(state => ({
+    set((state) => ({
       messages: [...state.messages, userMessage],
       isTyping: true,
     }));
 
     // Update message status to sent
     setTimeout(() => {
-      set(state => ({
-        messages: state.messages.map(msg =>
-          msg.id === userMessage.id
-            ? { ...msg, status: 'sent' as const }
-            : msg
+      set((state) => ({
+        messages: state.messages.map((msg) =>
+          msg.id === userMessage.id ? { ...msg, status: 'sent' as const } : msg
         ),
       }));
     }, 500);
@@ -61,24 +59,22 @@ export const useChatStore = create<ChatStore>((set) => ({
       // Send to backend and get response
       const assistantMessage = await mockDataStore.sendChatMessage(content);
 
-      set(state => ({
+      set((state) => ({
         messages: [
-          ...state.messages.map(msg =>
+          ...state.messages.map((msg) =>
             msg.id === userMessage.id
               ? { ...msg, status: 'delivered' as const }
               : msg
           ),
-          assistantMessage
+          assistantMessage,
         ],
         isTyping: false,
       }));
     } catch (error) {
       console.error(error);
-      set(state => ({
-        messages: state.messages.map(msg =>
-          msg.id === userMessage.id
-            ? { ...msg, status: 'sent' as const }
-            : msg
+      set((state) => ({
+        messages: state.messages.map((msg) =>
+          msg.id === userMessage.id ? { ...msg, status: 'sent' as const } : msg
         ),
         isTyping: false,
         error: 'Failed to send message',

@@ -28,7 +28,7 @@ export const usePipelineStore = create<PipelineStore>((set, get) => ({
       const pipeline = await mockDataStore.getPipeline();
       const { selectedNodeId } = get();
       const selectedNode = selectedNodeId
-        ? pipeline.nodes.find((node) => node.id === selectedNodeId) ?? null
+        ? (pipeline.nodes.find((node) => node.id === selectedNodeId) ?? null)
         : null;
       set({ pipeline, selectedNode, isLoading: false });
     } catch (error) {
@@ -43,7 +43,9 @@ export const usePipelineStore = create<PipelineStore>((set, get) => ({
 
   selectNodeById: (nodeId: string | null) => {
     const { pipeline } = get();
-    const node = nodeId ? pipeline?.nodes.find((item) => item.id === nodeId) ?? null : null;
+    const node = nodeId
+      ? (pipeline?.nodes.find((item) => item.id === nodeId) ?? null)
+      : null;
     set({ selectedNode: node ?? null, selectedNodeId: nodeId });
   },
 }));

@@ -4,8 +4,10 @@ import { useMissionStore } from '../stores/missionStore';
 import { useLogStore } from '../stores/logStore';
 
 export function useRealtimeUpdates() {
-  const updateMissionStatus = useMissionStore(state => state.updateMissionStatus);
-  const addLog = useLogStore(state => state.addLog);
+  const updateMissionStatus = useMissionStore(
+    (state) => state.updateMissionStatus
+  );
+  const addLog = useLogStore((state) => state.addLog);
 
   useEffect(() => {
     const unsubscribe = mockDataStore.subscribe((event) => {

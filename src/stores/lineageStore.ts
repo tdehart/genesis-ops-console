@@ -50,7 +50,10 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
           missionLineageLoading: false,
         }));
       } else {
-        set({ missionLineageLoading: false, missionLineageError: 'Lineage unavailable for this mission.' });
+        set({
+          missionLineageLoading: false,
+          missionLineageError: 'Lineage unavailable for this mission.',
+        });
       }
       return lineage;
     } catch (error) {
@@ -81,7 +84,10 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
           datasetLineageLoading: false,
         }));
       } else {
-        set({ datasetLineageLoading: false, datasetLineageError: 'Lineage unavailable for this dataset.' });
+        set({
+          datasetLineageLoading: false,
+          datasetLineageError: 'Lineage unavailable for this dataset.',
+        });
       }
       return lineage;
     } catch (error) {

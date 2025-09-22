@@ -25,12 +25,12 @@ function App() {
     <ErrorBoundary>
       <Router>
         <Routes>
-          <Route path="/" element={<Layout />}>
+          <Route path='/' element={<Layout />}>
             <Route index element={<Overview />} />
-            <Route path="missions" element={<MissionPage />} />
-            <Route path="datasets" element={<DatasetPage />} />
-            <Route path="pipeline" element={<PipelinePage />} />
-            <Route path="chat" element={<ChatPage />} />
+            <Route path='missions' element={<MissionPage />} />
+            <Route path='datasets' element={<DatasetPage />} />
+            <Route path='pipeline' element={<PipelinePage />} />
+            <Route path='chat' element={<ChatPage />} />
           </Route>
         </Routes>
       </Router>

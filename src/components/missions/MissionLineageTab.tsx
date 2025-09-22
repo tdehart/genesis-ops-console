@@ -50,7 +50,10 @@ interface MissionLineageTabProps {
   navigate: NavigateFunction;
 }
 
-export function MissionLineageTab({ mission, navigate }: MissionLineageTabProps) {
+export function MissionLineageTab({
+  mission,
+  navigate,
+}: MissionLineageTabProps) {
   const {
     missionLineageById,
     missionLineageLoading,
@@ -90,13 +93,13 @@ export function MissionLineageTab({ mission, navigate }: MissionLineageTabProps)
 
   const lineage = missionLineageById[mission.id];
   const pipelineNodeMap = useMemo(() => {
-    const map = new Map<string, typeof pipeline.nodes[number]>();
+    const map = new Map<string, (typeof pipeline.nodes)[number]>();
     pipeline?.nodes.forEach((node) => map.set(node.id, node));
     return map;
   }, [pipeline]);
 
   const datasetMap = useMemo(() => {
-    const map = new Map<string, typeof datasets[number]>();
+    const map = new Map<string, (typeof datasets)[number]>();
     datasets.forEach((dataset) => map.set(dataset.id, dataset));
     return map;
   }, [datasets]);
@@ -169,7 +172,9 @@ export function MissionLineageTab({ mission, navigate }: MissionLineageTabProps)
     scopeNodes.forEach((nodeId, index) => {
       const pipelineNode = pipelineNodeMap.get(nodeId);
       const flowNodeId = `pipeline:${nodeId}`;
-      const color = pipelineNode ? PIPELINE_COLORS[pipelineNode.status] : '#4B5563';
+      const color = pipelineNode
+        ? PIPELINE_COLORS[pipelineNode.status]
+        : '#4B5563';
       computedNodes.push({
         id: flowNodeId,
         data: { label: pipelineNode?.name || nodeId },
@@ -257,33 +262,32 @@ export function MissionLineageTab({ mission, navigate }: MissionLineageTabProps)
   }, [mission, lineage, datasetMap, pipelineNodeMap]);
 
   const isLoading =
-    (missionLineageLoading && !lineage) ||
-    pipelineLoading ||
-    datasetsLoading;
+    (missionLineageLoading && !lineage) || pipelineLoading || datasetsLoading;
 
   const errorMessage = missionLineageError || pipelineError || datasetsError;
 
   if (isLoading) {
     return (
-      <div className="h-full flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500" />
+      <div className='h-full flex items-center justify-center'>
+        <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500' />
       </div>
     );
   }
 
   if (!lineage) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-center px-8 gap-3">
+      <div className='h-full flex flex-col items-center justify-center text-center px-8 gap-3'>
         {errorMessage ? (
-          <AlertCircle className="h-10 w-10 text-error-500 mx-auto" />
+          <AlertCircle className='h-10 w-10 text-error-500 mx-auto' />
         ) : null}
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          {errorMessage ?? 'Lineage data is not available for this mission yet.'}
+        <p className='text-sm text-gray-500 dark:text-gray-400'>
+          {errorMessage ??
+            'Lineage data is not available for this mission yet.'}
         </p>
         <button
-          type="button"
+          type='button'
           onClick={() => fetchMissionLineage(mission.id)}
-          className="px-4 py-2 text-sm font-medium bg-primary-600 hover:bg-primary-700 text-white rounded-md"
+          className='px-4 py-2 text-sm font-medium bg-primary-600 hover:bg-primary-700 text-white rounded-md'
         >
           Retry loading lineage
         </button>
@@ -292,8 +296,8 @@ export function MissionLineageTab({ mission, navigate }: MissionLineageTabProps)
   }
 
   return (
-    <div className="h-full flex">
-      <div className="flex-1 h-full bg-gray-50 dark:bg-gray-950 relative">
+    <div className='h-full flex'>
+      <div className='flex-1 h-full bg-gray-50 dark:bg-gray-950 relative'>
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -310,41 +314,46 @@ export function MissionLineageTab({ mission, navigate }: MissionLineageTabProps)
         </ReactFlow>
       </div>
 
-      <aside className="w-80 border-l border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-y-auto">
-        <div className="px-4 py-4 border-b border-gray-200 dark:border-gray-800">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+      <aside className='w-80 border-l border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-y-auto'>
+        <div className='px-4 py-4 border-b border-gray-200 dark:border-gray-800'>
+          <h3 className='text-sm font-semibold text-gray-900 dark:text-gray-100'>
             Execution timeline
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
             Node-level status from mission lineage metadata.
           </p>
         </div>
-        <div className="px-4 py-4 space-y-4">
+        <div className='px-4 py-4 space-y-4'>
           {lineage.nodeTimings.map((timing) => (
-            <div key={timing.nodeId} className="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950">
-              <div className="flex items-center justify-between text-sm text-gray-900 dark:text-gray-100">
+            <div
+              key={timing.nodeId}
+              className='p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950'
+            >
+              <div className='flex items-center justify-between text-sm text-gray-900 dark:text-gray-100'>
                 <span>{timing.nodeId}</span>
-                <span className={`px-2 py-0.5 text-xs rounded-full capitalize ${getStatusBadgeClasses(timing.status)}`}>
+                <span
+                  className={`px-2 py-0.5 text-xs rounded-full capitalize ${getStatusBadgeClasses(timing.status)}`}
+                >
                   {timing.status}
                 </span>
               </div>
-              <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <div className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
                 Started: {formatTimestamp(timing.startedAt)}
               </div>
               {timing.completedAt && (
-                <div className="text-xs text-gray-500 dark:text-gray-400">
+                <div className='text-xs text-gray-500 dark:text-gray-400'>
                   Completed: {formatTimestamp(timing.completedAt)}
                 </div>
               )}
               {timing.durationSeconds ? (
-                <div className="text-xs text-gray-500 dark:text-gray-400">
+                <div className='text-xs text-gray-500 dark:text-gray-400'>
                   Duration: {Math.round(timing.durationSeconds / 60)} min
                 </div>
               ) : null}
               <button
-                type="button"
+                type='button'
                 onClick={() => focusNode(timing.nodeId)}
-                className="mt-2 text-[11px] font-medium text-primary-600 hover:text-primary-700"
+                className='mt-2 text-[11px] font-medium text-primary-600 hover:text-primary-700'
               >
                 Highlight node
               </button>
@@ -353,28 +362,31 @@ export function MissionLineageTab({ mission, navigate }: MissionLineageTabProps)
 
           {lineage.downstreamImpacts?.length ? (
             <div>
-              <h4 className="text-xs font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide mb-2">
+              <h4 className='text-xs font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-wide mb-2'>
                 Downstream impact
               </h4>
-              <div className="space-y-3">
+              <div className='space-y-3'>
                 {lineage.downstreamImpacts.map((impact) => (
-                  <div key={impact.datasetId} className="p-3 rounded-lg border border-gray-200 dark:border-gray-800">
-                    <div className="text-sm text-gray-900 dark:text-gray-100 font-medium">
+                  <div
+                    key={impact.datasetId}
+                    className='p-3 rounded-lg border border-gray-200 dark:border-gray-800'
+                  >
+                    <div className='text-sm text-gray-900 dark:text-gray-100 font-medium'>
                       {impact.datasetId}
                     </div>
-                    <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 capitalize">
+                    <div className='mt-1 text-xs text-gray-500 dark:text-gray-400 capitalize'>
                       {impact.impactType.replace('_', ' ')}
                     </div>
                     {impact.reason && (
-                      <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      <div className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
                         {impact.reason}
                       </div>
                     )}
-                    <div className="mt-2 flex items-center gap-2 text-[11px]">
+                    <div className='mt-2 flex items-center gap-2 text-[11px]'>
                       <button
-                        type="button"
+                        type='button'
                         onClick={() => focusDataset(impact.datasetId)}
-                        className="text-primary-600 hover:text-primary-700"
+                        className='text-primary-600 hover:text-primary-700'
                       >
                         Inspect dataset
                       </button>
