@@ -18,15 +18,8 @@ export function useRealtimeUpdates() {
           break;
         case 'new_log_entry':
           {
-            const payload = event.payload as { missionId: string; log: string };
-            const logEntry: LogEntry = {
-              id: crypto.randomUUID(),
-              missionId: payload.missionId,
-              message: payload.log,
-              timestamp: Date.now().toString(),
-              level: 'INFO', // or another appropriate default value
-            };
-            addLog(payload.missionId, logEntry);
+            const payload = event.payload as { missionId: string; log: LogEntry };
+            addLog(payload.missionId, payload.log);
           }
           break;
         default:
