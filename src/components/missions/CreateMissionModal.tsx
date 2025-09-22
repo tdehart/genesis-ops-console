@@ -13,40 +13,67 @@ interface CreateMissionModalProps {
   onClose: () => void;
 }
 
-const DATA_SOURCES: { value: DataSource; label: string }[] = [
-  { value: 'snowflake', label: 'Snowflake' },
-  { value: 's3', label: 'Amazon S3' },
-  { value: 'postgresql', label: 'PostgreSQL' },
-  { value: 'mongodb', label: 'MongoDB' },
-  { value: 'kafka', label: 'Apache Kafka' },
-  { value: 'oracle', label: 'Oracle Database' },
-  { value: 'bigquery', label: 'Google BigQuery' },
-];
-
-const PRIORITIES: { value: MissionPriority; label: string }[] = [
-  { value: 'high', label: 'High' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'low', label: 'Low' },
-];
-
-const AGENTS: { value: AgentName; label: string }[] = [
-  { value: 'janice', label: 'Janice' },
-  { value: 'eliza', label: 'Eliza' },
-  { value: 'stuart', label: 'Stuart' },
-  { value: 'genesis', label: 'Genesis' },
-];
-
 const GOAL_SUGGESTIONS = [
-  'Stabilize the customer analytics refresh',
-  'Investigate order quality alerts',
-  'Backfill revenue metrics for last quarter',
-  'Fix freshness issues on downstream dashboards',
+  'Refresh customer churn analytics with latest behavioral data',
+  'Investigate order quality alerts and fix data pipeline issues',
+  'Backfill revenue metrics for Q4 board presentation',
+  'Fix freshness issues on downstream customer dashboards',
+  'Update inventory forecasting model with recent sales trends',
+  'Validate and clean customer support ticket data',
 ];
+
+// Auto-populate logic based on goal keywords
+function inferMissionDefaults(goal: string): {
+  source: DataSource;
+  priority: MissionPriority;
+  assignedAgent: AgentName;
+  estimatedDuration: number;
+} {
+  const goalLower = goal.toLowerCase();
+
+  // Infer data source
+  let source: DataSource = 'snowflake'; // default
+  if (goalLower.includes('s3') || goalLower.includes('file')) source = 's3';
+  else if (goalLower.includes('mongo') || goalLower.includes('document')) source = 'mongodb';
+  else if (goalLower.includes('kafka') || goalLower.includes('stream')) source = 'kafka';
+  else if (goalLower.includes('postgres') || goalLower.includes('pg')) source = 'postgresql';
+  else if (goalLower.includes('bigquery') || goalLower.includes('gcp')) source = 'bigquery';
+  else if (goalLower.includes('oracle')) source = 'oracle';
+
+  // Infer priority
+  let priority: MissionPriority = 'medium'; // default
+  if (goalLower.includes('urgent') || goalLower.includes('critical') || goalLower.includes('broken') || goalLower.includes('fix')) {
+    priority = 'high';
+  } else if (goalLower.includes('maintenance') || goalLower.includes('cleanup') || goalLower.includes('optimize')) {
+    priority = 'low';
+  }
+
+  // Infer agent
+  let assignedAgent: AgentName = 'genesis'; // default
+  if (goalLower.includes('analytics') || goalLower.includes('dashboard') || goalLower.includes('metric')) {
+    assignedAgent = 'janice';
+  } else if (goalLower.includes('quality') || goalLower.includes('validation') || goalLower.includes('clean')) {
+    assignedAgent = 'eliza';
+  } else if (goalLower.includes('pipeline') || goalLower.includes('transform') || goalLower.includes('etl')) {
+    assignedAgent = 'stuart';
+  }
+
+  // Infer duration
+  let estimatedDuration = 60; // default 1 hour
+  if (goalLower.includes('backfill') || goalLower.includes('historical') || goalLower.includes('model')) {
+    estimatedDuration = 180; // 3 hours
+  } else if (goalLower.includes('fix') || goalLower.includes('investigate') || goalLower.includes('urgent')) {
+    estimatedDuration = 45; // 45 minutes
+  } else if (goalLower.includes('refresh') || goalLower.includes('update')) {
+    estimatedDuration = 90; // 1.5 hours
+  }
+
+  return { source, priority, assignedAgent, estimatedDuration };
+}
 
 function createEmptyMissionForm(): CreateMissionDto {
   return {
     name: '',
-    description: '',
     source: 'snowflake',
     goal: '',
     priority: 'medium',
@@ -66,9 +93,8 @@ export function CreateMissionModal({
     createEmptyMissionForm()
   );
   const [errors, setErrors] = useState<
-    Partial<Record<keyof CreateMissionDto | 'intent', string>>
+    Partial<Record<keyof CreateMissionDto, string>>
   >({});
-  const [missionIntent, setMissionIntent] = useState('');
 
   const updateField = <K extends keyof CreateMissionDto>(
     field: K,
@@ -80,9 +106,21 @@ export function CreateMissionModal({
     }
   };
 
+  // Auto-populate fields when goal changes
+  const updateGoal = (goal: string) => {
+    const inferred = inferMissionDefaults(goal);
+    setFormData((prev) => ({
+      ...prev,
+      goal,
+      ...inferred,
+    }));
+    if (errors.goal) {
+      setErrors((prev) => ({ ...prev, goal: undefined }));
+    }
+  };
+
   const resetFormState = () => {
     setFormData(createEmptyMissionForm());
-    setMissionIntent('');
     setErrors({});
   };
 
@@ -96,11 +134,7 @@ export function CreateMissionModal({
 
     const newErrors: typeof errors = {};
     if (!formData.name.trim()) newErrors.name = 'Name is required';
-    if (!formData.description.trim())
-      newErrors.description = 'Description is required';
     if (!formData.goal.trim()) newErrors.goal = 'Goal is required';
-    if (!missionIntent.trim())
-      newErrors.intent = 'Describe what the agent should do';
 
     if (Object.keys(newErrors).length) {
       setErrors(newErrors);
@@ -108,10 +142,7 @@ export function CreateMissionModal({
     }
 
     try {
-      await createMission({
-        ...formData,
-        description: `${formData.description}\n\nIntent: ${missionIntent.trim()}`,
-      });
+      await createMission(formData);
       resetFormState();
       onClose();
     } catch (error) {
@@ -136,7 +167,7 @@ export function CreateMissionModal({
                 Create Mission
               </h2>
               <p className='text-sm text-gray-500 dark:text-gray-400'>
-                Describe the outcome you want—the agent will infer the rest.
+                Describe your goal—we'll automatically infer the data source, priority, and agent.
               </p>
             </div>
             <button
@@ -160,7 +191,7 @@ export function CreateMissionModal({
                 className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 ${
                   errors.name ? 'border-error-500' : 'border-gray-300'
                 }`}
-                placeholder='Customer Insights Refresh'
+                placeholder='Customer Churn Analytics Refresh'
               />
               {errors.name && (
                 <p className='mt-1 text-sm text-error-600'>{errors.name}</p>
@@ -169,38 +200,16 @@ export function CreateMissionModal({
 
             <div>
               <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                Short description *
+                What do you want to accomplish? *
               </label>
               <textarea
-                value={formData.description}
-                onChange={(event) =>
-                  updateField('description', event.target.value)
-                }
-                rows={3}
-                className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 ${
-                  errors.description ? 'border-error-500' : 'border-gray-300'
-                }`}
-                placeholder="Briefly explain why you're starting this mission"
-              />
-              {errors.description && (
-                <p className='mt-1 text-sm text-error-600'>
-                  {errors.description}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                Goal *
-              </label>
-              <input
-                type='text'
                 value={formData.goal}
-                onChange={(event) => updateField('goal', event.target.value)}
+                onChange={(event) => updateGoal(event.target.value)}
+                rows={4}
                 className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 ${
                   errors.goal ? 'border-error-500' : 'border-gray-300'
                 }`}
-                placeholder='Keep the customer analytics mart fresh for GTM'
+                placeholder='Describe your goal, the data you need, or the issue you want to investigate. For example: "Refresh customer churn analytics with latest behavioral data and update downstream dashboards"'
                 list='goal-suggestions'
               />
               <datalist id='goal-suggestions'>
@@ -213,72 +222,39 @@ export function CreateMissionModal({
               )}
             </div>
 
-            <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
-              <FieldSelect
-                label='Source'
-                value={formData.source}
-                onChange={(value) => updateField('source', value as DataSource)}
-                options={DATA_SOURCES}
-              />
-              <FieldSelect
-                label='Priority'
-                value={formData.priority}
-                onChange={(value) =>
-                  updateField('priority', value as MissionPriority)
-                }
-                options={PRIORITIES}
-              />
-              <FieldSelect
-                label='Agent'
-                value={formData.assignedAgent}
-                onChange={(value) =>
-                  updateField('assignedAgent', value as AgentName)
-                }
-                options={AGENTS}
-              />
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                Estimated duration (minutes)
-              </label>
-              <input
-                type='number'
-                min={5}
-                max={1440}
-                value={formData.estimatedDuration}
-                onChange={(event) =>
-                  updateField(
-                    'estimatedDuration',
-                    parseInt(event.target.value, 10) || 0
-                  )
-                }
-                className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100'
-              />
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                Mission intent *
-              </label>
-              <textarea
-                value={missionIntent}
-                onChange={(event) => {
-                  setMissionIntent(event.target.value);
-                  if (errors.intent) {
-                    setErrors((prev) => ({ ...prev, intent: undefined }));
-                  }
-                }}
-                rows={4}
-                className={`w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 ${
-                  errors.intent ? 'border-error-500' : 'border-gray-300'
-                }`}
-                placeholder='Describe the query, anomaly, or business question. The agent will select the relevant pipeline nodes and datasets automatically.'
-              />
-              {errors.intent && (
-                <p className='mt-1 text-sm text-error-600'>{errors.intent}</p>
-              )}
-            </div>
+            {formData.goal && (
+              <div className='bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4'>
+                <h4 className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-3'>
+                  Auto-inferred Configuration
+                </h4>
+                <div className='grid grid-cols-2 gap-4 text-sm'>
+                  <div>
+                    <span className='text-gray-600 dark:text-gray-400'>Data Source:</span>
+                    <span className='ml-2 font-medium text-gray-900 dark:text-gray-100 capitalize'>
+                      {formData.source}
+                    </span>
+                  </div>
+                  <div>
+                    <span className='text-gray-600 dark:text-gray-400'>Priority:</span>
+                    <span className='ml-2 font-medium text-gray-900 dark:text-gray-100 capitalize'>
+                      {formData.priority}
+                    </span>
+                  </div>
+                  <div>
+                    <span className='text-gray-600 dark:text-gray-400'>Agent:</span>
+                    <span className='ml-2 font-medium text-gray-900 dark:text-gray-100 capitalize'>
+                      {formData.assignedAgent}
+                    </span>
+                  </div>
+                  <div>
+                    <span className='text-gray-600 dark:text-gray-400'>Est. Duration:</span>
+                    <span className='ml-2 font-medium text-gray-900 dark:text-gray-100'>
+                      {formData.estimatedDuration} min
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <footer className='flex justify-end space-x-3 pt-6 border-t border-gray-200 dark:border-gray-700'>
               <button
@@ -309,35 +285,3 @@ export function CreateMissionModal({
   );
 }
 
-interface FieldSelectProps<TValue extends string> {
-  label: string;
-  value: TValue;
-  onChange: (value: string) => void;
-  options: { value: TValue; label: string }[];
-}
-
-function FieldSelect<TValue extends string>({
-  label,
-  value,
-  onChange,
-  options,
-}: FieldSelectProps<TValue>) {
-  return (
-    <div className='flex flex-col'>
-      <label className='text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-        {label}
-      </label>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className='w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-700 dark:text-gray-100'
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}

@@ -77,7 +77,7 @@ export interface Mission {
 
 export interface CreateMissionDto {
   name: string;
-  description: string;
+  description?: string;
   source: DataSource;
   goal: string;
   priority: MissionPriority;
