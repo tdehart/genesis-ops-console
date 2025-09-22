@@ -52,7 +52,7 @@ export interface MissionDatasetRef {
 export interface Mission {
   id: string;
   name: string;
-  description: string;
+  description?: string;
   source: DataSource;
   goal: string;
   priority: MissionPriority;

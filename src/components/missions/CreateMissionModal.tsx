@@ -34,35 +34,68 @@ function inferMissionDefaults(goal: string): {
   // Infer data source
   let source: DataSource = 'snowflake'; // default
   if (goalLower.includes('s3') || goalLower.includes('file')) source = 's3';
-  else if (goalLower.includes('mongo') || goalLower.includes('document')) source = 'mongodb';
-  else if (goalLower.includes('kafka') || goalLower.includes('stream')) source = 'kafka';
-  else if (goalLower.includes('postgres') || goalLower.includes('pg')) source = 'postgresql';
-  else if (goalLower.includes('bigquery') || goalLower.includes('gcp')) source = 'bigquery';
+  else if (goalLower.includes('mongo') || goalLower.includes('document'))
+    source = 'mongodb';
+  else if (goalLower.includes('kafka') || goalLower.includes('stream'))
+    source = 'kafka';
+  else if (goalLower.includes('postgres') || goalLower.includes('pg'))
+    source = 'postgresql';
+  else if (goalLower.includes('bigquery') || goalLower.includes('gcp'))
+    source = 'bigquery';
   else if (goalLower.includes('oracle')) source = 'oracle';
 
   // Infer priority
   let priority: MissionPriority = 'medium'; // default
-  if (goalLower.includes('urgent') || goalLower.includes('critical') || goalLower.includes('broken') || goalLower.includes('fix')) {
+  if (
+    goalLower.includes('urgent') ||
+    goalLower.includes('critical') ||
+    goalLower.includes('broken') ||
+    goalLower.includes('fix')
+  ) {
     priority = 'high';
-  } else if (goalLower.includes('maintenance') || goalLower.includes('cleanup') || goalLower.includes('optimize')) {
+  } else if (
+    goalLower.includes('maintenance') ||
+    goalLower.includes('cleanup') ||
+    goalLower.includes('optimize')
+  ) {
     priority = 'low';
   }
 
   // Infer agent
   let assignedAgent: AgentName = 'genesis'; // default
-  if (goalLower.includes('analytics') || goalLower.includes('dashboard') || goalLower.includes('metric')) {
+  if (
+    goalLower.includes('analytics') ||
+    goalLower.includes('dashboard') ||
+    goalLower.includes('metric')
+  ) {
     assignedAgent = 'janice';
-  } else if (goalLower.includes('quality') || goalLower.includes('validation') || goalLower.includes('clean')) {
+  } else if (
+    goalLower.includes('quality') ||
+    goalLower.includes('validation') ||
+    goalLower.includes('clean')
+  ) {
     assignedAgent = 'eliza';
-  } else if (goalLower.includes('pipeline') || goalLower.includes('transform') || goalLower.includes('etl')) {
+  } else if (
+    goalLower.includes('pipeline') ||
+    goalLower.includes('transform') ||
+    goalLower.includes('etl')
+  ) {
     assignedAgent = 'stuart';
   }
 
   // Infer duration
   let estimatedDuration = 60; // default 1 hour
-  if (goalLower.includes('backfill') || goalLower.includes('historical') || goalLower.includes('model')) {
+  if (
+    goalLower.includes('backfill') ||
+    goalLower.includes('historical') ||
+    goalLower.includes('model')
+  ) {
     estimatedDuration = 180; // 3 hours
-  } else if (goalLower.includes('fix') || goalLower.includes('investigate') || goalLower.includes('urgent')) {
+  } else if (
+    goalLower.includes('fix') ||
+    goalLower.includes('investigate') ||
+    goalLower.includes('urgent')
+  ) {
     estimatedDuration = 45; // 45 minutes
   } else if (goalLower.includes('refresh') || goalLower.includes('update')) {
     estimatedDuration = 90; // 1.5 hours
@@ -167,7 +200,8 @@ export function CreateMissionModal({
                 Create Mission
               </h2>
               <p className='text-sm text-gray-500 dark:text-gray-400'>
-                Describe your goal—we'll automatically infer the data source, priority, and agent.
+                Describe your goal—we'll automatically infer the data source,
+                priority, and agent.
               </p>
             </div>
             <button
@@ -210,7 +244,6 @@ export function CreateMissionModal({
                   errors.goal ? 'border-error-500' : 'border-gray-300'
                 }`}
                 placeholder='Describe your goal, the data you need, or the issue you want to investigate. For example: "Refresh customer churn analytics with latest behavioral data and update downstream dashboards"'
-                list='goal-suggestions'
               />
               <datalist id='goal-suggestions'>
                 {GOAL_SUGGESTIONS.map((suggestion) => (
@@ -229,25 +262,33 @@ export function CreateMissionModal({
                 </h4>
                 <div className='grid grid-cols-2 gap-4 text-sm'>
                   <div>
-                    <span className='text-gray-600 dark:text-gray-400'>Data Source:</span>
+                    <span className='text-gray-600 dark:text-gray-400'>
+                      Data Source:
+                    </span>
                     <span className='ml-2 font-medium text-gray-900 dark:text-gray-100 capitalize'>
                       {formData.source}
                     </span>
                   </div>
                   <div>
-                    <span className='text-gray-600 dark:text-gray-400'>Priority:</span>
+                    <span className='text-gray-600 dark:text-gray-400'>
+                      Priority:
+                    </span>
                     <span className='ml-2 font-medium text-gray-900 dark:text-gray-100 capitalize'>
                       {formData.priority}
                     </span>
                   </div>
                   <div>
-                    <span className='text-gray-600 dark:text-gray-400'>Agent:</span>
+                    <span className='text-gray-600 dark:text-gray-400'>
+                      Agent:
+                    </span>
                     <span className='ml-2 font-medium text-gray-900 dark:text-gray-100 capitalize'>
                       {formData.assignedAgent}
                     </span>
                   </div>
                   <div>
-                    <span className='text-gray-600 dark:text-gray-400'>Est. Duration:</span>
+                    <span className='text-gray-600 dark:text-gray-400'>
+                      Est. Duration:
+                    </span>
                     <span className='ml-2 font-medium text-gray-900 dark:text-gray-100'>
                       {formData.estimatedDuration} min
                     </span>
@@ -284,4 +325,3 @@ export function CreateMissionModal({
     </div>
   );
 }
-
