@@ -1,7 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useMissionStore } from '../missionStore';
 import { mockDataStore } from '../../mocks/mockServer';
-import type { Mission, CreateMissionDto } from '../../types';
+import type {
+  Mission,
+  CreateMissionDto,
+  MissionStatus,
+  MissionPriority,
+} from '../../types';
 
 // Mock the mockDataStore
 vi.mock('../../mocks/mockServer', () => ({
@@ -14,11 +19,12 @@ vi.mock('../../mocks/mockServer', () => ({
 const mockMission: Mission = {
   id: 'test-mission-1',
   name: 'Test Mission',
+  description: 'Test Description',
   goal: 'Test goal',
   status: 'queued',
   priority: 'medium',
   assignedAgent: 'genesis',
-  source: 'api',
+  source: 'snowflake',
   createdAt: '2024-01-01T00:00:00Z',
   updatedAt: '2024-01-01T00:00:00Z',
   estimatedDuration: 30,
@@ -55,7 +61,9 @@ describe('missionStore', () => {
   });
 
   it('should handle fetch missions error', async () => {
-    vi.mocked(mockDataStore.getMissions).mockRejectedValue(new Error('Network error'));
+    vi.mocked(mockDataStore.getMissions).mockRejectedValue(
+      new Error('Network error')
+    );
 
     const store = useMissionStore.getState();
     await store.fetchMissions();
@@ -69,10 +77,11 @@ describe('missionStore', () => {
   it('should create mission successfully', async () => {
     const newMissionData: CreateMissionDto = {
       name: 'New Mission',
+      description: 'New Description',
       goal: 'New goal',
       priority: 'high',
       assignedAgent: 'genesis',
-      source: 'manual',
+      source: 'snowflake',
       estimatedDuration: 45,
     };
 
@@ -99,9 +108,16 @@ describe('missionStore', () => {
 
   it('should update mission status', () => {
     const initialMissions = [mockMission];
-    useMissionStore.setState({ missions: initialMissions, selectedMission: mockMission });
+    useMissionStore.setState({
+      missions: initialMissions,
+      selectedMission: mockMission,
+    });
 
-    const updatedMission = { ...mockMission, status: 'running' as const, progress: 50 };
+    const updatedMission = {
+      ...mockMission,
+      status: 'running' as const,
+      progress: 50,
+    };
     const store = useMissionStore.getState();
     store.updateMissionStatus(updatedMission);
 
@@ -114,7 +130,10 @@ describe('missionStore', () => {
     const mockMissions = [mockMission];
     vi.mocked(mockDataStore.getMissions).mockResolvedValue(mockMissions);
 
-    const filters = { status: ['running'], priority: ['high'] };
+    const filters = {
+      status: ['running' as MissionStatus],
+      priority: ['high' as MissionPriority],
+    };
     const store = useMissionStore.getState();
     store.setFilters(filters);
 
