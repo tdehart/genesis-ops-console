@@ -5,6 +5,7 @@ import {
   Controls,
   type Edge,
   type Node,
+  Position,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { AlertCircle } from 'lucide-react';
@@ -93,8 +94,8 @@ export function MissionLineageTab({
 
   const lineage = missionLineageById[mission.id];
   const pipelineNodeMap = useMemo(() => {
-    const map = new Map<string, (typeof pipeline.nodes)[number]>();
-    pipeline?.nodes.forEach((node) => map.set(node.id, node));
+    const map = new Map();
+    (pipeline?.nodes ?? []).forEach((node) => map.set(node.id, node));
     return map;
   }, [pipeline]);
 
@@ -136,8 +137,8 @@ export function MissionLineageTab({
         fontWeight: 600,
         boxShadow: '0px 10px 30px rgba(15, 23, 42, 0.16)',
       },
-      sourcePosition: 'bottom',
-      targetPosition: 'left',
+      sourcePosition: Position.Bottom,
+      targetPosition: Position.Left,
     });
 
     const inputs = lineage.inputs ?? [];
@@ -155,7 +156,7 @@ export function MissionLineageTab({
           background: `${DATASET_COLORS[input.healthAtStart]}20`,
           color: '#0F172A',
         },
-        sourcePosition: 'right',
+        sourcePosition: Position.Right,
       });
 
       computedEdges.push({
@@ -173,7 +174,9 @@ export function MissionLineageTab({
       const pipelineNode = pipelineNodeMap.get(nodeId);
       const flowNodeId = `pipeline:${nodeId}`;
       const color = pipelineNode
-        ? PIPELINE_COLORS[pipelineNode.status]
+        ? (PIPELINE_COLORS[
+            pipelineNode.status as keyof typeof PIPELINE_COLORS
+          ] ?? '#4B5563')
         : '#4B5563';
       computedNodes.push({
         id: flowNodeId,
@@ -186,8 +189,8 @@ export function MissionLineageTab({
           border: `1px solid ${color}`,
           color: '#0F172A',
         },
-        targetPosition: index === 0 ? 'top' : 'left',
-        sourcePosition: 'right',
+        targetPosition: index === 0 ? Position.Top : Position.Left,
+        sourcePosition: Position.Right,
       });
 
       if (index === 0) {
@@ -228,7 +231,7 @@ export function MissionLineageTab({
           border: `1px solid ${DATASET_COLORS[output.health]}`,
           color: '#0F172A',
         },
-        targetPosition: scopeNodes.length ? 'left' : 'top',
+        targetPosition: scopeNodes.length ? Position.Left : Position.Top,
       });
 
       const sourceNodeId = scopeNodes.length

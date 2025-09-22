@@ -784,7 +784,7 @@ function createMissionFromBlueprint(
           ? 'blocked'
           : status === 'warning'
             ? 'stale_warning'
-            : 'will_refresh',
+            : ('will_refresh' as 'blocked' | 'stale_warning' | 'will_refresh'),
       reason:
         status === 'failed'
           ? 'Mission failed before producing downstream outputs.'
@@ -1095,7 +1095,18 @@ function buildLineageGraph(params: {
 }): LineageGraphResponse {
   const { pipeline, datasets, missions, missionLineageMap } = params;
 
-  const nodes = [];
+  interface LineageGraphNode {
+    id: string;
+    entityType: 'pipeline_node' | 'dataset' | 'mission';
+    label: string;
+    status: string;
+    pipelineNode?: PipelineNode;
+    dataset?: Dataset;
+    mission?: Mission;
+    relatedIds: string[];
+  }
+
+  const nodes: LineageGraphNode[] = [];
   const edgesMap = new Map<
     string,
     {
@@ -1115,11 +1126,10 @@ function buildLineageGraph(params: {
       id: node.id,
       entityType: 'pipeline_node',
       label: node.name,
-      status: node.status,
+      status: node.status as import('../types').LineageNodeStatus,
       pipelineNode: node,
       relatedIds: [...node.dependencies, ...(node.downstreamNodeIds ?? [])],
     });
-
     node.dependencies.forEach((depId) => {
       const edgeId = `${depId}->${node.id}`;
       if (!edgesMap.has(edgeId)) {
@@ -1139,7 +1149,7 @@ function buildLineageGraph(params: {
       id: dataset.id,
       entityType: 'dataset',
       label: dataset.name,
-      status: dataset.health,
+      status: dataset.health as import('../types').LineageNodeStatus,
       dataset,
       relatedIds: [
         ...(dataset.lineage?.upstreamDatasetIds ?? []),
@@ -1147,7 +1157,6 @@ function buildLineageGraph(params: {
         dataset.producedByMissionId,
       ].filter(Boolean) as string[],
     });
-
     dataset.lineage?.upstreamDatasetIds?.forEach((upstreamId) => {
       const edgeId = `${upstreamId}->${dataset.id}`;
       if (!edgesMap.has(edgeId)) {
@@ -1169,7 +1178,7 @@ function buildLineageGraph(params: {
         id: mission.id,
         entityType: 'mission',
         label: mission.name,
-        status: mission.status,
+        status: mission.status as import('../types').LineageNodeStatus,
         mission,
         relatedIds: [
           ...(mission.pipelineScope?.nodeIds ?? []),
@@ -1177,7 +1186,6 @@ function buildLineageGraph(params: {
           ...(mission.outputDatasets?.map((ref) => ref.datasetId) ?? []),
         ],
       });
-
       mission.pipelineScope?.nodeIds.forEach((nodeId) => {
         const edgeId = `${mission.id}->${nodeId}`;
         if (!edgesMap.has(edgeId)) {
@@ -1189,7 +1197,6 @@ function buildLineageGraph(params: {
           });
         }
       });
-
       mission.inputDatasets?.forEach((ref) => {
         const edgeId = `${ref.datasetId}->${mission.id}`;
         if (!edgesMap.has(edgeId)) {
@@ -1203,7 +1210,6 @@ function buildLineageGraph(params: {
           });
         }
       });
-
       mission.outputDatasets?.forEach((ref) => {
         const edgeId = `${mission.id}->${ref.datasetId}`;
         if (!edgesMap.has(edgeId)) {
@@ -1226,8 +1232,14 @@ function buildLineageGraph(params: {
       datasetCount: datasets.size,
       pipelineNodeCount: pipeline.nodes.length,
     },
-    nodes,
-    edges: Array.from(edgesMap.values()),
+    nodes: nodes.map((node) => ({
+      ...node,
+      status: node.status as import('../types').LineageNodeStatus,
+    })),
+    edges: Array.from(edgesMap.values()).map((edge) => ({
+      ...edge,
+      relationship: edge.relationship as import('../types').LineageRelationship,
+    })),
   };
 }
 

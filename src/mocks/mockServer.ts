@@ -654,7 +654,7 @@ export class MockDataStore {
       }));
       lineage.outputs = lineage.outputs.map((output) => ({
         ...output,
-        producedAt: undefined,
+        producedAt: '',
       }));
     }
 

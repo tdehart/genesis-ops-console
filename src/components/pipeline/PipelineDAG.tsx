@@ -9,6 +9,7 @@ import {
   addEdge,
   MiniMap,
   MarkerType,
+  BackgroundVariant,
   type Node,
   type Edge,
   type OnConnect,
@@ -234,7 +235,11 @@ export function PipelineDAG() {
           }}
           attributionPosition='bottom-left'
         >
-          <Background gap={32} color='#e2e8f0' variant='dots' />
+          <Background
+            gap={32}
+            color='#e2e8f0'
+            variant={BackgroundVariant.Dots}
+          />
           <Controls position='bottom-right' showFitView showInteractive />
           <MiniMap
             style={{

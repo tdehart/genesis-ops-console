@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useChatStore } from '../../stores/chatStore';
 import {
   Send,
@@ -46,22 +46,16 @@ export function ChatInterface() {
 
   const markdownComponents = useMemo(
     () => ({
-      code({
-        className,
-        children,
-        ...props
-      }: {
-        className?: string;
-        children: ReactNode;
-      }) {
+      code(props: React.ComponentProps<'code'> & { inline?: boolean }) {
+        const { inline, className, children, ...rest } = props;
         const match = /language-(\w+)/.exec(className || '');
-        const isInline = !match;
+        const isInline = inline || !match;
 
         if (isInline) {
           return (
             <code
               className='bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded text-sm'
-              {...props}
+              {...rest}
             >
               {children}
             </code>
