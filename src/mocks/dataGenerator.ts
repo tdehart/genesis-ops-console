@@ -25,7 +25,15 @@ export function generateMissionId(): string {
   return `msn_${faker.string.alphanumeric(8)}`;
 }
 
-const DATA_SOURCES: DataSource[] = ['snowflake', 's3', 'postgresql', 'mongodb', 'kafka', 'oracle', 'bigquery'];
+const DATA_SOURCES: DataSource[] = [
+  'snowflake',
+  's3',
+  'postgresql',
+  'mongodb',
+  'kafka',
+  'oracle',
+  'bigquery',
+];
 const AGENTS: AgentName[] = ['janice', 'eliza', 'stuart', 'genesis'];
 const PRIORITIES: MissionPriority[] = ['high', 'medium', 'low'];
 const LOG_LEVELS: LogLevel[] = ['DEBUG', 'INFO', 'WARN', 'ERROR'];
@@ -135,7 +143,8 @@ const PIPELINE_NODE_DEFINITIONS: PipelineNodeDefinition[] = [
     position: { x: 480, y: 180 },
     dependencies: ['stg_orders'],
     metadata: { owners: ['quality@genesis.dev'] },
-    description: 'Automated checks for order completeness, anomalies, and latency.',
+    description:
+      'Automated checks for order completeness, anomalies, and latency.',
   },
   {
     id: 'int_customer_orders',
@@ -176,14 +185,21 @@ const MISSION_BLUEPRINTS: MissionBlueprint[] = [
   {
     key: 'customer_insights_refresh',
     name: 'Customer Insights Refresh',
-    description: 'Refreshes the customer analytics mart and downstream dashboards.',
+    description:
+      'Refreshes the customer analytics mart and downstream dashboards.',
     goal: 'Maintain up-to-date customer analytics for GTM and retention teams.',
     source: 'snowflake',
     priority: 'high',
     agent: 'janice',
     pipelineScope: {
       scopeType: 'path',
-      nodeIds: ['stg_customers', 'stg_orders', 'int_customer_orders', 'mart_customer_analytics', 'dash_customer_health'],
+      nodeIds: [
+        'stg_customers',
+        'stg_orders',
+        'int_customer_orders',
+        'mart_customer_analytics',
+        'dash_customer_health',
+      ],
       entryNodeId: 'stg_customers',
       terminalNodeIds: ['dash_customer_health'],
       label: 'Customer Analytics Path',
@@ -196,7 +212,8 @@ const MISSION_BLUEPRINTS: MissionBlueprint[] = [
   {
     key: 'orders_quality_guard',
     name: 'Orders Quality Guard',
-    description: 'Runs targeted quality checks on staging orders before analytics consumption.',
+    description:
+      'Runs targeted quality checks on staging orders before analytics consumption.',
     goal: 'Detect anomalies in the daily order ingest before downstream processing.',
     source: 'snowflake',
     priority: 'medium',
@@ -223,7 +240,11 @@ const MISSION_BLUEPRINTS: MissionBlueprint[] = [
     agent: 'genesis',
     pipelineScope: {
       scopeType: 'path',
-      nodeIds: ['int_customer_orders', 'mart_customer_analytics', 'dash_customer_health'],
+      nodeIds: [
+        'int_customer_orders',
+        'mart_customer_analytics',
+        'dash_customer_health',
+      ],
       entryNodeId: 'int_customer_orders',
       terminalNodeIds: ['dash_customer_health'],
       label: 'Dashboard Sync Path',
@@ -280,7 +301,12 @@ function missionStatusHealth(status: MissionStatus): DatasetHealth {
   return 'healthy';
 }
 
-function segmentStatusForNode(status: MissionStatus, nodeIndex: number, totalNodes: number, progress: number): MissionStatus {
+function segmentStatusForNode(
+  status: MissionStatus,
+  nodeIndex: number,
+  totalNodes: number,
+  progress: number
+): MissionStatus {
   if (status === 'succeeded') {
     return 'succeeded';
   }
@@ -308,7 +334,7 @@ function buildPipeline(): {
   nodeToDatasetId: Record<string, string | undefined>;
   datasetToNodeId: Record<string, string>;
 } {
-  const nodes: PipelineNode[] = PIPELINE_NODE_DEFINITIONS.map(def => ({
+  const nodes: PipelineNode[] = PIPELINE_NODE_DEFINITIONS.map((def) => ({
     id: def.id,
     name: def.name,
     type: def.type,
@@ -324,11 +350,13 @@ function buildPipeline(): {
     downstreamNodeIds: [],
   }));
 
-  const nodeLookup = new Map(nodes.map((node, index) => [node.id, index] as const));
+  const nodeLookup = new Map(
+    nodes.map((node, index) => [node.id, index] as const)
+  );
   const edges: PipelineEdge[] = [];
 
-  nodes.forEach(node => {
-    node.dependencies.forEach(depId => {
+  nodes.forEach((node) => {
+    node.dependencies.forEach((depId) => {
       edges.push({
         id: `${depId}-${node.id}`,
         source: depId,
@@ -349,7 +377,7 @@ function buildPipeline(): {
   const nodeToDatasetId: Record<string, string | undefined> = {};
   const datasetToNodeId: Record<string, string> = {};
 
-  nodes.forEach(node => {
+  nodes.forEach((node) => {
     if (node.primaryDatasetId) {
       nodeToDatasetId[node.id] = node.primaryDatasetId;
       datasetToNodeId[node.primaryDatasetId] = node.id;
@@ -375,11 +403,11 @@ function determineTableType(schema: string): Dataset['tableType'] {
 
 function buildCoreDatasets(
   pipeline: PipelineDAG,
-  nodeToDatasetId: Record<string, string | undefined>,
+  nodeToDatasetId: Record<string, string | undefined>
 ): Map<string, Dataset> {
   const datasets = new Map<string, Dataset>();
 
-  pipeline.nodes.forEach(node => {
+  pipeline.nodes.forEach((node) => {
     const datasetId = nodeToDatasetId[node.id];
     if (!datasetId) {
       return;
@@ -387,7 +415,12 @@ function buildCoreDatasets(
     const [schema, tableName] = datasetId.split('.');
     const createdAt = faker.date.past({ years: 2 });
     const updatedAt = faker.date.recent({ days: 10 });
-    const health: DatasetHealth = node.status === 'failed' ? 'failed' : node.status === 'stale' ? 'stale' : 'healthy';
+    const health: DatasetHealth =
+      node.status === 'failed'
+        ? 'failed'
+        : node.status === 'stale'
+          ? 'stale'
+          : 'healthy';
 
     const dataset: Dataset = {
       id: datasetId,
@@ -396,7 +429,10 @@ function buildCoreDatasets(
       tableName,
       tableType: determineTableType(schema),
       rowCount: faker.number.int({ min: 50_000, max: 8_500_000 }),
-      sizeBytes: faker.number.int({ min: 32 * 1024 * 1024, max: 512 * 1024 * 1024 }),
+      sizeBytes: faker.number.int({
+        min: 32 * 1024 * 1024,
+        max: 512 * 1024 * 1024,
+      }),
       createdAt: createdAt.toISOString(),
       updatedAt: updatedAt.toISOString(),
       owner: `${schema}-team@genesis.dev`,
@@ -406,9 +442,13 @@ function buildCoreDatasets(
         'Trusted table refreshed on a scheduled cadence.',
         'Aggregated metrics feeding executive dashboards.',
       ]),
-      tags: [schema, node.type, node.metadata?.domain].filter(Boolean) as string[],
+      tags: [schema, node.type, node.metadata?.domain].filter(
+        Boolean
+      ) as string[],
       health,
-      lastRefreshed: faker.date.recent({ days: health === 'healthy' ? 2 : 6 }).toISOString(),
+      lastRefreshed: faker.date
+        .recent({ days: health === 'healthy' ? 2 : 6 })
+        .toISOString(),
       producedByMissionId: undefined,
       latestMissionId: undefined,
       latestPipelineNodeId: node.id,
@@ -423,7 +463,7 @@ function buildCoreDatasets(
   });
 
   // Populate lineage relationships based on pipeline structure
-  pipeline.nodes.forEach(node => {
+  pipeline.nodes.forEach((node) => {
     const datasetId = nodeToDatasetId[node.id];
     if (!datasetId) {
       return;
@@ -434,11 +474,11 @@ function buildCoreDatasets(
     }
 
     const upstream = node.dependencies
-      .map(depId => nodeToDatasetId[depId])
+      .map((depId) => nodeToDatasetId[depId])
       .filter(Boolean) as string[];
 
     const downstream = (node.downstreamNodeIds ?? [])
-      .map(childId => nodeToDatasetId[childId])
+      .map((childId) => nodeToDatasetId[childId])
       .filter(Boolean) as string[];
 
     dataset.lineage = {
@@ -452,7 +492,15 @@ function buildCoreDatasets(
 }
 
 function generateRandomDataset(existingIds: Set<string>): Dataset {
-  const schema = faker.helpers.arrayElement(['raw', 'staging', 'analytics', 'sandbox', 'labs', 'experimental', 'core']);
+  const schema = faker.helpers.arrayElement([
+    'raw',
+    'staging',
+    'analytics',
+    'sandbox',
+    'labs',
+    'experimental',
+    'core',
+  ]);
   const tableName = faker.helpers.arrayElement([
     'customers',
     'orders',
@@ -475,34 +523,51 @@ function generateRandomDataset(existingIds: Set<string>): Dataset {
 
   const createdAt = faker.date.past({ years: 2 });
   const updatedAt = faker.date.recent({ days: 20 });
-  const health: DatasetHealth = faker.helpers.arrayElement(['healthy', 'stale', 'failed']);
+  const health: DatasetHealth = faker.helpers.arrayElement([
+    'healthy',
+    'stale',
+    'failed',
+  ]);
 
   return {
     id,
     name: id,
     schema,
     tableName,
-    tableType: faker.helpers.arrayElement(['table', 'view', 'materialized_view']),
+    tableType: faker.helpers.arrayElement([
+      'table',
+      'view',
+      'materialized_view',
+    ]),
     rowCount: faker.number.int({ min: 5_000, max: 25_000_000 }),
-    sizeBytes: faker.number.int({ min: 16 * 1024 * 1024, max: 2 * 1024 * 1024 * 1024 }),
+    sizeBytes: faker.number.int({
+      min: 16 * 1024 * 1024,
+      max: 2 * 1024 * 1024 * 1024,
+    }),
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
     owner: `${schema}-team@genesis.dev`,
     description: faker.lorem.sentence(),
-    tags: faker.helpers.arrayElements([
-      'pii',
-      'finance',
-      'customer',
-      'product',
-      'analytics',
-      'staging',
-      'raw',
-      'curated',
-      'ml',
-      'governed',
-    ], { min: 1, max: 3 }),
+    tags: faker.helpers.arrayElements(
+      [
+        'pii',
+        'finance',
+        'customer',
+        'product',
+        'analytics',
+        'staging',
+        'raw',
+        'curated',
+        'ml',
+        'governed',
+      ],
+      { min: 1, max: 3 }
+    ),
     health,
-    lastRefreshed: health === 'failed' ? undefined : faker.date.recent({ days: 10 }).toISOString(),
+    lastRefreshed:
+      health === 'failed'
+        ? undefined
+        : faker.date.recent({ days: 10 }).toISOString(),
     producedByMissionId: undefined,
     latestMissionId: undefined,
     latestPipelineNodeId: undefined,
@@ -514,7 +579,7 @@ function buildMissionDatasetRef(
   datasetId: string,
   datasetMap: Map<string, Dataset>,
   version: string,
-  status: DatasetHealth,
+  status: DatasetHealth
 ): MissionDatasetRef {
   const dataset = datasetMap.get(datasetId);
   return {
@@ -534,59 +599,86 @@ function buildMissionDatasetRef(
 
 function createMissionFromBlueprint(
   blueprint: MissionBlueprint,
-  options: GenerateMissionOptions,
+  options: GenerateMissionOptions
 ): GeneratedMissionArtifacts {
   const { status, index, datasetMap, datasetConsumers } = options;
   const missionId = generateMissionId();
 
-  const baseStart = new Date(Date.now() - faker.number.int({ min: 1, max: 6 }) * 24 * 60 * 60 * 1000 - index * 6 * 60 * 60 * 1000);
-  const createdAt = new Date(baseStart.getTime() - faker.number.int({ min: 10, max: 120 }) * 60_000);
+  const baseStart = new Date(
+    Date.now() -
+      faker.number.int({ min: 1, max: 6 }) * 24 * 60 * 60 * 1000 -
+      index * 6 * 60 * 60 * 1000
+  );
+  const createdAt = new Date(
+    baseStart.getTime() - faker.number.int({ min: 10, max: 120 }) * 60_000
+  );
   const startedAt = status === 'queued' ? undefined : baseStart;
   const completedAt = ['succeeded', 'failed', 'warning'].includes(status)
     ? addMinutes(baseStart, blueprint.typicalDurationMinutes)
     : undefined;
 
-  const healthScore = status === 'succeeded'
-    ? faker.number.int({ min: 88, max: 100 })
-    : status === 'warning'
-      ? faker.number.int({ min: 65, max: 85 })
-      : status === 'failed'
-        ? faker.number.int({ min: 10, max: 45 })
-        : faker.number.int({ min: 55, max: 92 });
+  const healthScore =
+    status === 'succeeded'
+      ? faker.number.int({ min: 88, max: 100 })
+      : status === 'warning'
+        ? faker.number.int({ min: 65, max: 85 })
+        : status === 'failed'
+          ? faker.number.int({ min: 10, max: 45 })
+          : faker.number.int({ min: 55, max: 92 });
 
-  const progress = status === 'succeeded'
-    ? 100
-    : status === 'failed'
-      ? faker.number.int({ min: 30, max: 70 })
-      : status === 'running'
-        ? faker.number.int({ min: 25, max: 90 })
-        : status === 'queued'
-          ? 0
-          : faker.number.int({ min: 10, max: 40 });
+  const progress =
+    status === 'succeeded'
+      ? 100
+      : status === 'failed'
+        ? faker.number.int({ min: 30, max: 70 })
+        : status === 'running'
+          ? faker.number.int({ min: 25, max: 90 })
+          : status === 'queued'
+            ? 0
+            : faker.number.int({ min: 10, max: 40 });
 
   const missionStatusHealthState = missionStatusHealth(status);
 
   const outputVersionDate = completedAt ?? startedAt ?? createdAt;
   const versionIso = outputVersionDate.toISOString();
 
-  const inputRefs: MissionDatasetRef[] = blueprint.inputDatasets.map(datasetId => {
-    const dataset = datasetMap.get(datasetId);
-    const statusAtRun = dataset?.health ?? 'healthy';
-    const version = dataset?.lastRefreshed ?? addMinutes(createdAt, -faker.number.int({ min: 15, max: 240 })).toISOString();
-    return buildMissionDatasetRef(datasetId, datasetMap, version, statusAtRun);
-  });
+  const inputRefs: MissionDatasetRef[] = blueprint.inputDatasets.map(
+    (datasetId) => {
+      const dataset = datasetMap.get(datasetId);
+      const statusAtRun = dataset?.health ?? 'healthy';
+      const version =
+        dataset?.lastRefreshed ??
+        addMinutes(
+          createdAt,
+          -faker.number.int({ min: 15, max: 240 })
+        ).toISOString();
+      return buildMissionDatasetRef(
+        datasetId,
+        datasetMap,
+        version,
+        statusAtRun
+      );
+    }
+  );
 
-  const outputRefs: MissionDatasetRef[] = blueprint.outputDatasets.map(datasetId => {
-    blueprint.downstreamImpacts?.forEach(impactId => {
-      if (!datasetConsumers.has(impactId)) {
-        datasetConsumers.set(impactId, new Set());
-      }
-      datasetConsumers.get(impactId)?.add(missionId);
-    });
-    return buildMissionDatasetRef(datasetId, datasetMap, versionIso, missionStatusHealthState);
-  });
+  const outputRefs: MissionDatasetRef[] = blueprint.outputDatasets.map(
+    (datasetId) => {
+      blueprint.downstreamImpacts?.forEach((impactId) => {
+        if (!datasetConsumers.has(impactId)) {
+          datasetConsumers.set(impactId, new Set());
+        }
+        datasetConsumers.get(impactId)?.add(missionId);
+      });
+      return buildMissionDatasetRef(
+        datasetId,
+        datasetMap,
+        versionIso,
+        missionStatusHealthState
+      );
+    }
+  );
 
-  inputRefs.forEach(ref => {
+  inputRefs.forEach((ref) => {
     if (!datasetConsumers.has(ref.datasetId)) {
       datasetConsumers.set(ref.datasetId, new Set());
     }
@@ -603,30 +695,34 @@ function createMissionFromBlueprint(
     status,
     assignedAgent: blueprint.agent,
     estimatedDuration: blueprint.typicalDurationMinutes,
-    actualDuration: completedAt ? faker.number.int({
-      min: Math.floor(blueprint.typicalDurationMinutes * 0.85),
-      max: Math.floor(blueprint.typicalDurationMinutes * 1.2),
-    }) : undefined,
+    actualDuration: completedAt
+      ? faker.number.int({
+          min: Math.floor(blueprint.typicalDurationMinutes * 0.85),
+          max: Math.floor(blueprint.typicalDurationMinutes * 1.2),
+        })
+      : undefined,
     createdAt: createdAt.toISOString(),
     updatedAt: (completedAt ?? startedAt ?? createdAt).toISOString(),
     startedAt: startedAt?.toISOString(),
     completedAt: completedAt?.toISOString(),
     healthScore,
-    substatus: status === 'running'
-      ? faker.helpers.arrayElement([
-          'Extracting source partitions',
-          'Validating intermediate results',
-          'Building materialized views',
-        ])
-      : undefined,
+    substatus:
+      status === 'running'
+        ? faker.helpers.arrayElement([
+            'Extracting source partitions',
+            'Validating intermediate results',
+            'Building materialized views',
+          ])
+        : undefined,
     progress,
-    errorMessage: status === 'failed'
-      ? faker.helpers.arrayElement([
-          'Upstream dataset freshness check failed',
-          'Warehouse resource limits exceeded',
-          'Data quality rule violations detected',
-        ])
-      : undefined,
+    errorMessage:
+      status === 'failed'
+        ? faker.helpers.arrayElement([
+            'Upstream dataset freshness check failed',
+            'Warehouse resource limits exceeded',
+            'Data quality rule violations detected',
+          ])
+        : undefined,
     pipelineScope: blueprint.pipelineScope,
     inputDatasets: inputRefs,
     outputDatasets: outputRefs,
@@ -635,44 +731,80 @@ function createMissionFromBlueprint(
   };
 
   const nodeCount = blueprint.pipelineScope.nodeIds.length;
-  const segmentMinutes = Math.max(Math.floor(blueprint.typicalDurationMinutes / Math.max(nodeCount, 1)), 5);
+  const segmentMinutes = Math.max(
+    Math.floor(blueprint.typicalDurationMinutes / Math.max(nodeCount, 1)),
+    5
+  );
   const baseNodeStart = startedAt ?? createdAt;
 
-  const nodeTimings = blueprint.pipelineScope.nodeIds.map((nodeId, nodeIndex) => {
-    const segmentStart = addMinutes(baseNodeStart, nodeIndex * segmentMinutes);
-    const segmentEnd = completedAt ? addMinutes(baseNodeStart, Math.min((nodeIndex + 1) * segmentMinutes, blueprint.typicalDurationMinutes)) : undefined;
-    const statusForNode = segmentStatusForNode(status, nodeIndex, nodeCount, progress);
+  const nodeTimings = blueprint.pipelineScope.nodeIds.map(
+    (nodeId, nodeIndex) => {
+      const segmentStart = addMinutes(
+        baseNodeStart,
+        nodeIndex * segmentMinutes
+      );
+      const segmentEnd = completedAt
+        ? addMinutes(
+            baseNodeStart,
+            Math.min(
+              (nodeIndex + 1) * segmentMinutes,
+              blueprint.typicalDurationMinutes
+            )
+          )
+        : undefined;
+      const statusForNode = segmentStatusForNode(
+        status,
+        nodeIndex,
+        nodeCount,
+        progress
+      );
 
-    return {
-      nodeId,
-      status: statusForNode,
-      startedAt: segmentStart.toISOString(),
-      completedAt: segmentEnd?.toISOString(),
-      durationSeconds: segmentEnd ? Math.max(Math.floor((segmentEnd.getTime() - segmentStart.getTime()) / 1000), 0) : undefined,
-    };
-  });
+      return {
+        nodeId,
+        status: statusForNode,
+        startedAt: segmentStart.toISOString(),
+        completedAt: segmentEnd?.toISOString(),
+        durationSeconds: segmentEnd
+          ? Math.max(
+              Math.floor(
+                (segmentEnd.getTime() - segmentStart.getTime()) / 1000
+              ),
+              0
+            )
+          : undefined,
+      };
+    }
+  );
 
-  const downstreamImpacts = (blueprint.downstreamImpacts ?? []).map(datasetId => ({
-    datasetId,
-    impactType: status === 'failed' ? 'blocked' : status === 'warning' ? 'stale_warning' : 'will_refresh',
-    reason: status === 'failed'
-      ? 'Mission failed before producing downstream outputs.'
-      : status === 'warning'
-        ? 'Mission completed with warnings; downstream refresh recommended.'
-        : 'Downstream dataset will refresh once mission output is available.',
-  }));
+  const downstreamImpacts = (blueprint.downstreamImpacts ?? []).map(
+    (datasetId) => ({
+      datasetId,
+      impactType:
+        status === 'failed'
+          ? 'blocked'
+          : status === 'warning'
+            ? 'stale_warning'
+            : 'will_refresh',
+      reason:
+        status === 'failed'
+          ? 'Mission failed before producing downstream outputs.'
+          : status === 'warning'
+            ? 'Mission completed with warnings; downstream refresh recommended.'
+            : 'Downstream dataset will refresh once mission output is available.',
+    })
+  );
 
   const missionLineage: MissionLineage = {
     missionId,
     pipelineScope: blueprint.pipelineScope,
-    inputs: inputRefs.map(ref => ({
+    inputs: inputRefs.map((ref) => ({
       datasetId: ref.datasetId,
       pipelineNodeId: ref.pipelineNodeId,
       freshnessAtStart: randomFreshnessDuration(),
       healthAtStart: ref.statusAtRun,
       version: ref.version,
     })),
-    outputs: outputRefs.map(ref => ({
+    outputs: outputRefs.map((ref) => ({
       datasetId: ref.datasetId,
       producedAt: versionIso,
       pipelineNodeId: ref.pipelineNodeId,
@@ -687,7 +819,7 @@ function createMissionFromBlueprint(
   };
 
   const versionEntries = completedAt
-    ? outputRefs.map(ref => ({
+    ? outputRefs.map((ref) => ({
         datasetId: ref.datasetId,
         entry: {
           missionId,
@@ -702,9 +834,19 @@ function createMissionFromBlueprint(
 }
 
 function generateAdditionalMission(): Mission {
-  const status = faker.helpers.arrayElement(['queued', 'initializing', 'running', 'succeeded', 'failed', 'warning'] as MissionStatus[]);
+  const status = faker.helpers.arrayElement([
+    'queued',
+    'initializing',
+    'running',
+    'succeeded',
+    'failed',
+    'warning',
+  ] as MissionStatus[]);
   const createdAt = faker.date.recent({ days: 20 });
-  const startedAt = status === 'queued' ? undefined : faker.date.between({ from: createdAt, to: new Date() });
+  const startedAt =
+    status === 'queued'
+      ? undefined
+      : faker.date.between({ from: createdAt, to: new Date() });
   const completedAt = ['succeeded', 'failed', 'warning'].includes(status)
     ? faker.date.between({ from: startedAt ?? createdAt, to: new Date() })
     : undefined;
@@ -726,41 +868,50 @@ function generateAdditionalMission(): Mission {
     status,
     assignedAgent: faker.helpers.arrayElement(AGENTS),
     estimatedDuration,
-    actualDuration: completedAt ? faker.number.int({ min: estimatedDuration * 0.8, max: estimatedDuration * 1.3 }) : undefined,
+    actualDuration: completedAt
+      ? faker.number.int({
+          min: estimatedDuration * 0.8,
+          max: estimatedDuration * 1.3,
+        })
+      : undefined,
     createdAt: createdAt.toISOString(),
     updatedAt: (completedAt ?? startedAt ?? createdAt).toISOString(),
     startedAt: startedAt?.toISOString(),
     completedAt: completedAt?.toISOString(),
-    healthScore: status === 'succeeded'
-      ? faker.number.int({ min: 85, max: 100 })
-      : status === 'warning'
-        ? faker.number.int({ min: 60, max: 84 })
+    healthScore:
+      status === 'succeeded'
+        ? faker.number.int({ min: 85, max: 100 })
+        : status === 'warning'
+          ? faker.number.int({ min: 60, max: 84 })
+          : status === 'failed'
+            ? faker.number.int({ min: 5, max: 40 })
+            : faker.number.int({ min: 55, max: 95 }),
+    substatus:
+      status === 'running'
+        ? faker.helpers.arrayElement([
+            'Extracting source partitions',
+            'Transforming batches',
+            'Validating metrics',
+          ])
+        : undefined,
+    progress:
+      status === 'succeeded'
+        ? 100
         : status === 'failed'
-          ? faker.number.int({ min: 5, max: 40 })
-          : faker.number.int({ min: 55, max: 95 }),
-    substatus: status === 'running'
-      ? faker.helpers.arrayElement([
-          'Extracting source partitions',
-          'Transforming batches',
-          'Validating metrics',
-        ])
-      : undefined,
-    progress: status === 'succeeded'
-      ? 100
-      : status === 'failed'
-        ? faker.number.int({ min: 20, max: 70 })
-        : status === 'running'
-          ? faker.number.int({ min: 15, max: 90 })
-          : status === 'queued'
-            ? 0
-            : faker.number.int({ min: 5, max: 35 }),
-    errorMessage: status === 'failed'
-      ? faker.helpers.arrayElement([
-          'Timeout contacting source system',
-          'Schema contract violated',
-          'Insufficient warehouse credits',
-        ])
-      : undefined,
+          ? faker.number.int({ min: 20, max: 70 })
+          : status === 'running'
+            ? faker.number.int({ min: 15, max: 90 })
+            : status === 'queued'
+              ? 0
+              : faker.number.int({ min: 5, max: 35 }),
+    errorMessage:
+      status === 'failed'
+        ? faker.helpers.arrayElement([
+            'Timeout contacting source system',
+            'Schema contract violated',
+            'Insufficient warehouse credits',
+          ])
+        : undefined,
     pipelineScope: undefined,
     inputDatasets: undefined,
     outputDatasets: undefined,
@@ -773,11 +924,7 @@ export function generateMockDomain(options?: {
   missionCount?: number;
   datasetCount?: number;
 }): GeneratedMockDomain {
-  const {
-    pipeline,
-    nodeToDatasetId,
-    datasetToNodeId,
-  } = buildPipeline();
+  const { pipeline, nodeToDatasetId, datasetToNodeId } = buildPipeline();
 
   const coreDatasets = buildCoreDatasets(pipeline, nodeToDatasetId);
   const datasetConsumers = new Map<string, Set<string>>();
@@ -789,7 +936,7 @@ export function generateMockDomain(options?: {
 
   const datasetMap = new Map<string, Dataset>(coreDatasets);
 
-  MISSION_BLUEPRINTS.forEach(blueprint => {
+  MISSION_BLUEPRINTS.forEach((blueprint) => {
     const scenarios = BLUEPRINT_SCENARIOS[blueprint.key] ?? ['succeeded'];
     const missionIds: string[] = [];
 
@@ -816,17 +963,17 @@ export function generateMockDomain(options?: {
   });
 
   // Link related missions within each blueprint group
-  coreMissionIdsByBlueprint.forEach(missionIds => {
-    missionIds.forEach(missionId => {
-      const mission = missions.find(m => m.id === missionId);
+  coreMissionIdsByBlueprint.forEach((missionIds) => {
+    missionIds.forEach((missionId) => {
+      const mission = missions.find((m) => m.id === missionId);
       const lineage = missionLineageMap.get(missionId);
       if (!mission || !lineage) {
         return;
       }
 
-      const relatedIds = missionIds.filter(id => id !== missionId);
+      const relatedIds = missionIds.filter((id) => id !== missionId);
       mission.relatedMissionIds = relatedIds;
-      lineage.relatedMissions = relatedIds.map(id => ({
+      lineage.relatedMissions = relatedIds.map((id) => ({
         missionId: id,
         relationship: 'superseded_by',
       }));
@@ -835,22 +982,30 @@ export function generateMockDomain(options?: {
 
   // Determine target mission count including blueprint runs
   const baseMissionCount = missions.length;
-  const targetMissionCount = Math.max(options?.missionCount ?? DEFAULT_MISSION_COUNT, baseMissionCount);
+  const targetMissionCount = Math.max(
+    options?.missionCount ?? DEFAULT_MISSION_COUNT,
+    baseMissionCount
+  );
   const additionalCount = targetMissionCount - baseMissionCount;
 
   for (let i = 0; i < additionalCount; i += 1) {
     missions.push(generateAdditionalMission());
   }
 
-  missions.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  missions.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 
   // Update dataset metadata with version history and producer missions
   datasetVersionHistory.forEach((entries, datasetId) => {
-    const sortedEntries = entries.sort((a, b) => new Date(b.producedAt).getTime() - new Date(a.producedAt).getTime());
+    const sortedEntries = entries.sort(
+      (a, b) =>
+        new Date(b.producedAt).getTime() - new Date(a.producedAt).getTime()
+    );
     datasetVersionHistory.set(datasetId, sortedEntries);
   });
 
-  datasetMap.forEach(dataset => {
+  datasetMap.forEach((dataset) => {
     const history = datasetVersionHistory.get(dataset.id) ?? [];
     if (history.length) {
       const latest = history[0];
@@ -863,7 +1018,10 @@ export function generateMockDomain(options?: {
 
   const existingIds = new Set<string>(datasetMap.keys());
   const coreDatasetCount = datasetMap.size;
-  const targetDatasetCount = Math.max(options?.datasetCount ?? DEFAULT_DATASET_COUNT, coreDatasetCount);
+  const targetDatasetCount = Math.max(
+    options?.datasetCount ?? DEFAULT_DATASET_COUNT,
+    coreDatasetCount
+  );
   const additionalDatasetCount = targetDatasetCount - coreDatasetCount;
 
   for (let i = 0; i < additionalDatasetCount; i += 1) {
@@ -871,22 +1029,26 @@ export function generateMockDomain(options?: {
     datasetMap.set(extra.id, extra);
   }
 
-  const datasets = Array.from(datasetMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  const datasets = Array.from(datasetMap.values()).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  );
 
   const datasetLineageMap = new Map<string, DatasetLineage>();
 
-  datasetMap.forEach(dataset => {
-    const upstream = dataset.lineage?.upstreamDatasetIds?.map(id => ({
-      datasetId: id,
-      pipelineNodeId: datasetToNodeId[id],
-      producedByMissionId: datasetMap.get(id)?.producedByMissionId,
-    })) ?? [];
+  datasetMap.forEach((dataset) => {
+    const upstream =
+      dataset.lineage?.upstreamDatasetIds?.map((id) => ({
+        datasetId: id,
+        pipelineNodeId: datasetToNodeId[id],
+        producedByMissionId: datasetMap.get(id)?.producedByMissionId,
+      })) ?? [];
 
-    const downstream = dataset.lineage?.downstreamDatasetIds?.map(id => ({
-      datasetId: id,
-      pipelineNodeId: datasetToNodeId[id],
-      consumingMissionId: Array.from(datasetConsumers.get(id) ?? [])[0],
-    })) ?? [];
+    const downstream =
+      dataset.lineage?.downstreamDatasetIds?.map((id) => ({
+        datasetId: id,
+        pipelineNodeId: datasetToNodeId[id],
+        consumingMissionId: Array.from(datasetConsumers.get(id) ?? [])[0],
+      })) ?? [];
 
     const history = datasetVersionHistory.get(dataset.id) ?? [];
 
@@ -898,7 +1060,9 @@ export function generateMockDomain(options?: {
       freshness: {
         lastUpdated: dataset.lastRefreshed,
         timeSinceRefresh: dataset.lastRefreshed
-          ? formatDurationIso(Date.now() - new Date(dataset.lastRefreshed).getTime())
+          ? formatDurationIso(
+              Date.now() - new Date(dataset.lastRefreshed).getTime()
+            )
           : undefined,
         status: dataset.health,
       },
@@ -932,10 +1096,21 @@ function buildLineageGraph(params: {
   const { pipeline, datasets, missions, missionLineageMap } = params;
 
   const nodes = [];
-  const edgesMap = new Map<string, { id: string; source: string; target: string; relationship: string; missionId?: string; datasetVersion?: string; notes?: string }>();
+  const edgesMap = new Map<
+    string,
+    {
+      id: string;
+      source: string;
+      target: string;
+      relationship: string;
+      missionId?: string;
+      datasetVersion?: string;
+      notes?: string;
+    }
+  >();
 
   // Pipeline nodes
-  pipeline.nodes.forEach(node => {
+  pipeline.nodes.forEach((node) => {
     nodes.push({
       id: node.id,
       entityType: 'pipeline_node',
@@ -945,7 +1120,7 @@ function buildLineageGraph(params: {
       relatedIds: [...node.dependencies, ...(node.downstreamNodeIds ?? [])],
     });
 
-    node.dependencies.forEach(depId => {
+    node.dependencies.forEach((depId) => {
       const edgeId = `${depId}->${node.id}`;
       if (!edgesMap.has(edgeId)) {
         edgesMap.set(edgeId, {
@@ -959,7 +1134,7 @@ function buildLineageGraph(params: {
   });
 
   // Dataset nodes
-  datasets.forEach(dataset => {
+  datasets.forEach((dataset) => {
     nodes.push({
       id: dataset.id,
       entityType: 'dataset',
@@ -973,7 +1148,7 @@ function buildLineageGraph(params: {
       ].filter(Boolean) as string[],
     });
 
-    dataset.lineage?.upstreamDatasetIds?.forEach(upstreamId => {
+    dataset.lineage?.upstreamDatasetIds?.forEach((upstreamId) => {
       const edgeId = `${upstreamId}->${dataset.id}`;
       if (!edgesMap.has(edgeId)) {
         edgesMap.set(edgeId, {
@@ -988,8 +1163,8 @@ function buildLineageGraph(params: {
 
   // Mission nodes and edges
   missions
-    .filter(mission => mission.pipelineScope)
-    .forEach(mission => {
+    .filter((mission) => mission.pipelineScope)
+    .forEach((mission) => {
       nodes.push({
         id: mission.id,
         entityType: 'mission',
@@ -998,12 +1173,12 @@ function buildLineageGraph(params: {
         mission,
         relatedIds: [
           ...(mission.pipelineScope?.nodeIds ?? []),
-          ...(mission.inputDatasets?.map(ref => ref.datasetId) ?? []),
-          ...(mission.outputDatasets?.map(ref => ref.datasetId) ?? []),
+          ...(mission.inputDatasets?.map((ref) => ref.datasetId) ?? []),
+          ...(mission.outputDatasets?.map((ref) => ref.datasetId) ?? []),
         ],
       });
 
-      mission.pipelineScope?.nodeIds.forEach(nodeId => {
+      mission.pipelineScope?.nodeIds.forEach((nodeId) => {
         const edgeId = `${mission.id}->${nodeId}`;
         if (!edgesMap.has(edgeId)) {
           edgesMap.set(edgeId, {
@@ -1015,7 +1190,7 @@ function buildLineageGraph(params: {
         }
       });
 
-      mission.inputDatasets?.forEach(ref => {
+      mission.inputDatasets?.forEach((ref) => {
         const edgeId = `${ref.datasetId}->${mission.id}`;
         if (!edgesMap.has(edgeId)) {
           edgesMap.set(edgeId, {
@@ -1029,7 +1204,7 @@ function buildLineageGraph(params: {
         }
       });
 
-      mission.outputDatasets?.forEach(ref => {
+      mission.outputDatasets?.forEach((ref) => {
         const edgeId = `${mission.id}->${ref.datasetId}`;
         if (!edgesMap.has(edgeId)) {
           edgesMap.set(edgeId, {
@@ -1104,16 +1279,20 @@ export function generateLogEntry(missionId: string): LogEntry {
     timestamp: new Date().toISOString(),
     level,
     message: faker.helpers.arrayElement(messages[level]),
-    metadata: level === 'ERROR'
-      ? {
-          errorCode: faker.number.int({ min: 1000, max: 9999 }),
-          retryCount: faker.number.int({ min: 0, max: 3 }),
-        }
-      : undefined,
+    metadata:
+      level === 'ERROR'
+        ? {
+            errorCode: faker.number.int({ min: 1000, max: 9999 }),
+            retryCount: faker.number.int({ min: 0, max: 3 }),
+          }
+        : undefined,
   };
 }
 
-export function generateChatMessage(role: 'user' | 'assistant', content?: string): ChatMessage {
+export function generateChatMessage(
+  role: 'user' | 'assistant',
+  content?: string
+): ChatMessage {
   const userMessages = [
     'What missions updated the customer analytics mart today?',
     'Can you show me datasets impacted by the last failure?',
@@ -1133,21 +1312,26 @@ export function generateChatMessage(role: 'user' | 'assistant', content?: string
   return {
     id: faker.string.uuid(),
     role,
-    content: content || (role === 'user'
-      ? faker.helpers.arrayElement(userMessages)
-      : faker.helpers.arrayElement(assistantMessages)
-    ),
+    content:
+      content ||
+      (role === 'user'
+        ? faker.helpers.arrayElement(userMessages)
+        : faker.helpers.arrayElement(assistantMessages)),
     timestamp: new Date().toISOString(),
     status: 'delivered',
-    metadata: role === 'assistant'
-      ? {
-        suggestions: faker.helpers.arrayElements([
-            'Show dataset pulse',
-            'Share diagnostics query',
-            'Summarize mission status',
-            'List active missions',
-          ], { min: 0, max: 2 }),
-        }
-      : undefined,
+    metadata:
+      role === 'assistant'
+        ? {
+            suggestions: faker.helpers.arrayElements(
+              [
+                'Show dataset pulse',
+                'Share diagnostics query',
+                'Summarize mission status',
+                'List active missions',
+              ],
+              { min: 0, max: 2 }
+            ),
+          }
+        : undefined,
   };
 }

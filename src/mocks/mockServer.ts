@@ -433,8 +433,16 @@ export class MockDataStore {
     const fallbackInputIds = inferredContext?.inputDatasetIds ?? [];
     const fallbackOutputIds = inferredContext?.outputDatasetIds ?? [];
 
-    const uniqueInputIds = Array.from(new Set([...(inputDatasetIds.length ? inputDatasetIds : fallbackInputIds)]));
-    const uniqueOutputIds = Array.from(new Set([...(outputDatasetIds.length ? outputDatasetIds : fallbackOutputIds)]));
+    const uniqueInputIds = Array.from(
+      new Set([
+        ...(inputDatasetIds.length ? inputDatasetIds : fallbackInputIds),
+      ])
+    );
+    const uniqueOutputIds = Array.from(
+      new Set([
+        ...(outputDatasetIds.length ? outputDatasetIds : fallbackOutputIds),
+      ])
+    );
 
     const inputRefs = uniqueInputIds
       .map((datasetId) =>
