@@ -221,7 +221,8 @@ export class MockDataStore {
           timestamp: new Date().toISOString(),
         });
       } else {
-        const increment = Math.floor(Math.random() * 8) + 8; // 8-15%
+        // Slower progress: ~1% per update (60 seconds with 500ms intervals = 120 updates)
+        const increment = Math.floor(Math.random() * 2) + 1; // 1-2% per update
         mission.progress = Math.min(mission.progress + increment, 99);
         mission.updatedAt = new Date().toISOString();
 
